@@ -35,3 +35,5 @@ Mở http://localhost:8080. Trình duyệt cần chạy qua HTTP để nạp Jav
 
 CSS đã được format theo block, mỗi rule trên nhiều dòng để dễ tìm selector và sửa responsive. Khi thêm component public, đặt style ở `main.css`; style breakpoint tương ứng ở `responsive.css`. Mọi thay đổi riêng Admin đặt trong `admin.css`.
 - Checkout nhập địa chỉ thủ công theo 3 cấp: tỉnh/thành phố, phường/xã, địa chỉ cụ thể; không phụ thuộc API địa giới ngoài.
+
+- GitHub Pages deployment test
