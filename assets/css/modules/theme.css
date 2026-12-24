@@ -1,0 +1,92 @@
+.announcement {
+  background:#343a40
+}
+.logo {
+  color:#4d555f
+}
+.logo b {
+  color:#a8afb7
+}
+.pill,.badge {
+  background:#cbd1d7;
+  color:#2c333a
+}
+.offer {
+  background:linear-gradient(135deg,#626b74,#343b43);
+  color:white
+}
+.offer:hover {
+  background:#252b31
+}
+.platform i,.text-link {
+  color:#5b6570
+}
+.cat-icon,.circle-btn {
+  border:1px solid #e4e7ea
+}
+.product-card {
+  border:1px solid #e6e8eb
+}
+.filter.active {
+  background:#555e68;
+  border-color:#555e68
+}
+.bottom-nav {
+  box-shadow:0 -5px 22px #29313a0a
+}
+.bottom-nav a {
+  position:relative
+}
+.bottom-nav i {
+  font-style:normal;
+  font-size:8px;
+  line-height:14px;
+  min-width:14px;
+  height:14px;
+  padding:0 4px;
+  background:#5e6771;
+  color:white;
+  border-radius:99px;
+  margin-left:2px
+}
+.account-panel {
+  max-width:620px;
+  margin:30px auto 60px;
+  padding:35px 25px;
+  text-align:center;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:24px;
+  box-shadow:var(--shadow)
+}
+.account-avatar {
+  width:74px;
+  height:74px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  margin:auto;
+  background:linear-gradient(145deg,#edf0f3,#c4cbd2);
+  font-size:32px;
+  color:#525b65
+}
+.account-panel h2 {
+  font:800 24px Manrope;
+  margin:20px 0 8px
+}
+.account-panel p {
+  color:var(--muted);
+  line-height:1.7
+}
+.account-actions {
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:22px 0
+}
+.account-actions .offer {
+  border:0
+}
+.account-note {
+  font-size:11px
+}
