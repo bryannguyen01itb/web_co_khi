@@ -1,0 +1,1 @@
+import {get,set} from './storage.js';export const favorites=()=>get('favorites',[]);export const toggleFavorite=id=>{let a=favorites();a=a.includes(id)?a.filter(x=>x!==id):[...a,id];set('favorites',a);return a.includes(id)};
