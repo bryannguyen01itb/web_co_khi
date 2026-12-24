@@ -1,10 +1,10 @@
 /* Public stylesheet entry point. Import order is the public cascade order. */
-@import url("./modules/tokens.css?v=checkout-label-size-15");
-@import url("./modules/base.css?v=checkout-label-size-15");
-@import url("./modules/header.css?v=checkout-label-size-15");
-@import url("./modules/storefront.css?v=checkout-label-size-15");
-@import url("./modules/structure.css?v=checkout-label-size-15");
-@import url("./modules/controls.css?v=checkout-label-size-15");
-@import url("./modules/theme.css?v=checkout-label-size-15");
-@import url("./modules/commerce.css?v=checkout-label-size-15");
-@import url("./modules/refinements.css?v=checkout-label-size-15");
+@import url("./modules/tokens.css?v=home-carousel-67");
+@import url("./modules/base.css?v=home-carousel-67");
+@import url("./modules/header.css?v=home-carousel-67");
+@import url("./modules/storefront.css?v=home-carousel-67");
+@import url("./modules/structure.css?v=home-carousel-67");
+@import url("./modules/controls.css?v=home-carousel-67");
+@import url("./modules/theme.css?v=home-carousel-67");
+@import url("./modules/commerce.css?v=home-carousel-67");
+@import url("./modules/refinements.css?v=home-carousel-67");

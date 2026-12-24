@@ -12,18 +12,21 @@ const cartIcon = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <circle cx="18" cy="20" r="1" />
 </svg>`;
 
-function renderHeader({ cartCount, searchTerm }) {
+function renderHeader({ cartCount, searchTerm, categories = [] }) {
   return `<div class="announcement">${escapeHTML(searchTerm.announcement)}</div>
     <header class="site-header">
       <div class="header-in wrap">
         <a class="logo" href="index.html">NA METAL<b>.</b></a>
+        <div class="desktop-category-menu">
+          <button class="desktop-category-toggle" type="button" data-category-menu-toggle aria-expanded="false" aria-controls="desktop-category-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Danh mục</span><svg class="category-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>
+          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}">${escapeHTML(category.name)}<span aria-hidden="true">›</span></a>`).join('')}</div>
+        </div>
         <form class="searchbar" action="search.html">
-          <span>⌕</span>
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
           <input name="q" placeholder="Tìm món đồ bạn đang mê..." value="${escapeHTML(searchTerm.query)}">
         </form>
         <nav class="headnav" aria-label="Điều hướng chính">
           <a href="index.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg><span>Trang chủ</span></a>
-          <a href="categories.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /></svg><span>Danh mục</span></a>
           <a href="favorites.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z" /></svg><span>Yêu thích</span></a>
           <a href="cart.html"><span class="desktop-cart-icon">${cartIcon}<small class="desktop-cart-count">${cartCount}</small></span><span>Giỏ hàng</span></a>
           <a href="account.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg><span>Tài khoản</span></a>
@@ -34,11 +37,9 @@ function renderHeader({ cartCount, searchTerm }) {
 
 function renderCategoryRail(categories) {
   const links = categories.map(category => `<a class="cat-chip" href="category.html?id=${encodeURIComponent(category.id)}"><span>${escapeHTML(category.name)}</span></a>`).join('');
-  return `<div class="category-rail"><div class="wrap">
-    <button class="category-page-arrow" data-category-step="-1" aria-label="Danh mục trước">«</button>
+  return `<section class="home-showcase wrap"><aside class="category-rail">
     <div class="cats">${links}</div>
-    <button class="category-page-arrow" data-category-step="1" aria-label="Danh mục tiếp theo">»</button>
-  </div></div>`;
+  </aside><div class="showcase-ad"></div></section>`;
 }
 
 function renderFooter(settings) {
@@ -102,11 +103,14 @@ export function renderPublicShell({ page, body, settings, categories, cartCount,
   };
   const main = body || (page === 'product'
     ? `<main class="wrap product-page"><div id="content"></div></main>`
-    : `<main class="wrap"><div class="page-title"><h1>${titles[page] || 'Danh mục sản phẩm'}</h1><p>Chọn sản phẩm kim khí phù hợp nhu cầu của bạn.</p></div><div id="content"></div></main>`);
+    : `<main class="wrap"><div class="page-title"><div class="page-title-row"><a class="page-back" href="index.html" data-back-navigation aria-label="Quay lại" title="Quay lại"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg></a><h1>${titles[page] || 'Danh mục sản phẩm'}</h1></div><p>Chọn sản phẩm kim khí phù hợp nhu cầu của bạn.</p></div><div id="content"></div></main>`);
   const announcement = [settings.announcement || 'Kim khí chính hãng', settings.hotline ? `Hotline: ${settings.hotline}` : ''].filter(Boolean).join(' · ');
-  return `${renderHeader({ cartCount, searchTerm: { announcement, query } })}
+  return `${renderHeader({ cartCount, searchTerm: { announcement, query }, categories })}
+    <div class="desktop-category-backdrop" data-category-menu-backdrop hidden></div>
+    ${page === 'home' ? '<div class="home-page-frame">' : ''}
     ${page === 'home' ? renderCategoryRail(categories) : ''}
     ${main}
+    ${page === 'home' ? '</div>' : ''}
     ${renderFooter(settings)}
     ${renderContactShortcuts(settings)}
     ${renderBottomNav(cartCount)}
