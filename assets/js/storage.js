@@ -1,14 +1,23 @@
-export const DB='shopora_store_v2';
-export const get=(key,fallback=[])=>{try{return JSON.parse(localStorage.getItem(DB+':'+key))??fallback}catch{return fallback}};
-export const set=(key,value)=>localStorage.setItem(DB+':'+key,JSON.stringify(value));
-export const uid=()=>Math.random().toString(36).slice(2,10);
-export const seed=()=>{
- const existingProducts=get('products',null);if(existingProducts){if(existingProducts.some(p=>p.stock===undefined)){set('products',existingProducts.map(p=>({...p,stock:p.stock??10})))}return;}
- const cats=[['tools','Dụng cụ cầm tay','🔧'],['fasteners','Bu lông - ốc vít','⚙️'],['electrical','Thiết bị điện','⚡'],['plumbing','Thiết bị nước','🚰'],['paint','Sơn - vật tư hoàn thiện','🪣'],['safety','Bảo hộ lao động','🦺'],['welding','Hàn - cắt','🔥'],['measuring','Dụng cụ đo','📏'],['construction','Vật liệu xây dựng','🧱'],['accessories','Phụ kiện kim khí','🧰']].map(([id,name,icon],i)=>({id,name,icon,image:`https://images.unsplash.com/${['photo-1504148455328-c376907d081c','photo-1581147036324-c17ac41e11a1','photo-1504148455328-c376907d081c','photo-1581092160562-40aa08e78837','photo-1581147036324-c17ac41e11a1','photo-1581092160562-40aa08e78837','photo-1504148455328-c376907d081c','photo-1530124566582-a618bc2615dc','photo-1581147036324-c17ac41e11a1','photo-1558618666-fcd25c85cd64'][i]}?auto=format&fit=crop&w=700&q=80`}));
- const names=['Máy khoan pin 21V ProMax','Bộ cờ lê vòng miệng 12 chi tiết','Máy mài góc 100mm','Kìm điện đa năng 8 inch','Bộ vít bake và dẹp 24 món','Thước cuộn thép 5m','Búa thép cán cao su 500g','Bộ mũi khoan kim loại HSS','Ổ khóa đồng chống cắt 50mm','Đèn pin đội đầu LED','Máy bơm nước mini 220V','Cuộn băng keo điện PVC','Bộ lục giác đầu bi 9 cây','Găng tay bảo hộ phủ cao su','Vòi nước inox 304','Bộ ốc vít gỗ 200 món','Máy hàn mini 250A','Thước thủy nhôm 60cm','Kìm cắt cáp điện','Súng bắn keo silicon'];
- const pics=['photo-1504148455328-c376907d081c','photo-1581147036324-c17ac41e11a1','photo-1504148455328-c376907d081c','photo-1581235720704-06d3acfcb36f','photo-1581147036324-c17ac41e11a1','photo-1530124566582-a618bc2615dc','photo-1504148455328-c376907d081c','photo-1581147036324-c17ac41e11a1','photo-1558618666-fcd25c85cd64','photo-1504148455328-c376907d081c','photo-1581092160562-40aa08e78837','photo-1581147036324-c17ac41e11a1','photo-1530124566582-a618bc2615dc','photo-1581092160562-40aa08e78837','photo-1558618666-fcd25c85cd64','photo-1581147036324-c17ac41e11a1','photo-1581092160562-40aa08e78837','photo-1530124566582-a618bc2615dc','photo-1581147036324-c17ac41e11a1','photo-1504148455328-c376907d081c'];
- const prices=[1290000,385000,490000,165000,215000,79000,115000,189000,145000,175000,520000,18000,99000,35000,220000,69000,1750000,135000,189000,89000];
- const products=names.map((name,i)=>({id:'p'+(i+1),name,slug:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),image:`https://images.unsplash.com/${pics[i]}?auto=format&fit=crop&w=800&q=80`,gallery:[],price:prices[i],stock:8+(i*3),short:'Hàng chính hãng, chọn lọc kỹ, phù hợp cho gia đình và thợ chuyên nghiệp.',description:'Sản phẩm kim khí bền bỉ, dễ sử dụng, phù hợp cho nhu cầu sửa chữa và thi công hằng ngày. Vui lòng chat Zalo để xác nhận tồn kho và tư vấn trước khi đặt.',brand:['ProMax','WorkMate','NA Metal Tools'][i%3],categories:[cats[i%cats.length].id],featured:i<8,isNew:i<5,status:'published',rating:4.7+(i%3)*0.1,reviews:12+i*3,sold:18+i*7}));
- set('products',products);set('categories',cats);set('banners',[{id:'b1',title:'Đồ nghề chuẩn thợ',subtitle:'Dụng cụ bền chắc cho mọi công trình và góc sửa chữa tại nhà.',image:'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=1800&q=85',tone:'silver',enabled:true},{id:'b2',title:'Làm việc chắc tay',subtitle:'Chọn đúng dụng cụ, hoàn thành công việc gọn hơn.',image:'https://images.unsplash.com/photo-1581147036324-c17ac41e11a1?auto=format&fit=crop&w=1200&q=80',tone:'silver',enabled:true},{id:'b3',title:'Đủ đồ cho mọi công việc',subtitle:'Từ sửa chữa gia đình đến thi công chuyên nghiệp.',image:'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=80',tone:'silver',enabled:true}]);
- set('homepage',[{id:'s1',title:'Dụng cụ bán chạy',type:'featured',enabled:true},{id:'s2',title:'Hàng mới về',type:'new',enabled:true},{id:'s3',title:'Dụng cụ cầm tay',type:'category:tools',enabled:true},{id:'s4',title:'Thiết bị điện',type:'category:electrical',enabled:true},{id:'s5',title:'Đồ nghề cho thợ',type:'featured',enabled:true}]);set('collections',[{id:'c1',name:'Weekend mood',productIds:['p1','p6','p11']}]);set('favorites',[]);set('settings',{storeName:'NA METAL',announcement:'Kim khí chính hãng · Tư vấn nhanh qua Zalo',zaloUrl:'https://zalo.me/'});set('cart',[]);
+import { writeStoreValue } from './firebase.js?v=product-save-baseline-fix-20261225-1';
+import { cacheGet, cacheSet } from './cache.js?v=order-lookup-v20-20261225-1';
+export const DB = 'shopora_store_v2';
+export const get = (key, fallback = []) => {
+  if (key === 'cart' || key === 'favorites') {
+    try {
+      const raw = localStorage.getItem(`${DB}:${key}`);
+      const value = raw === null ? fallback : JSON.parse(raw);
+      const stableValue = Array.isArray(value) ? value : fallback;
+      cacheSet(key, stableValue);
+      return stableValue;
+    } catch { return fallback; }
+  }
+  const cached = cacheGet(key);
+  if (cached !== undefined) return cached;
+  return fallback;
 };
+export const set = (key, value) => {
+  cacheSet(key, value);
+  if (key === 'cart' || key === 'favorites') localStorage.setItem(`${DB}:${key}`, JSON.stringify(value));
+  return writeStoreValue(key, value);
+};
+export const uid = () => Math.random().toString(36).slice(2, 10);

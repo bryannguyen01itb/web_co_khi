@@ -136,6 +136,10 @@
   border-radius:99px;
   text-transform:uppercase
 }
+.badge.flash-sale-badge {
+  background:#e74646;
+  color:#fff
+}
 .prod-info {
   padding:13px
 }
@@ -309,4 +313,50 @@
 .page-back:hover {
   background:#dfe3e7;
   transform:translateX(-1px);
+}
+
+.seasonal-greeting {
+  display:inline-flex;
+  align-items:center;
+  min-height:30px;
+  margin-bottom:12px;
+  padding:6px 12px;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:999px;
+  background:rgba(255,255,255,.18);
+  color:#fff;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.02em;
+  backdrop-filter:blur(8px);
+}
+body .seasonal-decorations {
+  position:absolute;
+  z-index:2;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.seasonal-motif {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.22));
+  line-height:1;
+  user-select:none;
+}
+.seasonal-motif-1 { top:24px; right:30px; font-size:clamp(28px,4vw,48px); transform:rotate(-12deg); }
+.seasonal-motif-2 { top:82px; right:104px; font-size:clamp(21px,3vw,34px); transform:rotate(10deg); }
+.seasonal-motif-3 { bottom:38px; right:42px; font-size:clamp(24px,3.4vw,40px); transform:rotate(8deg); }
+.seasonal-motif-4 { bottom:105px; right:132px; font-size:clamp(18px,2.4vw,28px); transform:rotate(-8deg); }
+.seasonal-decorations-christmas .seasonal-motif { animation:seasonal-snow 4s ease-in-out infinite alternate; }
+.seasonal-decorations-christmas .seasonal-motif-2 { animation-delay:-1.3s; }
+.seasonal-decorations-christmas .seasonal-motif-3 { animation-delay:-2.2s; }
+@keyframes seasonal-snow { from { translate:0 -7px; } to { translate:0 9px; } }
+@media(max-width:600px) {
+  .seasonal-motif-1 { top:16px; right:16px; }
+  .seasonal-motif-2 { top:63px; right:74px; }
+  .seasonal-motif-3 { bottom:26px; right:20px; }
+  .seasonal-motif-4 { bottom:77px; right:88px; }
+  .seasonal-decorations-liberation .seasonal-motif { font-size:25px; }
 }

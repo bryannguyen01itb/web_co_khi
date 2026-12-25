@@ -6,6 +6,21 @@ const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character =>
   "'": '&#39;'
 }[character]));
 
+export function normalizeZaloUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^\+?[\d\s().-]+$/.test(raw)) {
+    const phone = raw.replace(/\D/g, '');
+    return phone ? `https://zalo.me/${phone}` : '';
+  }
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw.replace(/^\/+/, '')}`;
+  try {
+    const url = new URL(candidate);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) return '';
+    return url.href;
+  } catch { return ''; }
+}
+
 const cartIcon = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6" />
   <circle cx="10" cy="20" r="1" />
@@ -19,7 +34,7 @@ function renderHeader({ cartCount, searchTerm, categories = [] }) {
         <a class="logo" href="index.html">NA METAL<b>.</b></a>
         <div class="desktop-category-menu">
           <button class="desktop-category-toggle" type="button" data-category-menu-toggle aria-expanded="false" aria-controls="desktop-category-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Danh mục</span><svg class="category-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>
-          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}">${escapeHTML(category.name)}<span aria-hidden="true">›</span></a>`).join('')}</div>
+          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.slice(0,10).map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}">${escapeHTML(category.name)}<span aria-hidden="true">›</span></a>`).join('')}${categories.length>10?'<a class="desktop-category-more" href="categories.html">Xem thêm<span aria-hidden="true">›</span></a>':''}</div>
         </div>
         <form class="searchbar" action="search.html">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
@@ -36,13 +51,15 @@ function renderHeader({ cartCount, searchTerm, categories = [] }) {
 }
 
 function renderCategoryRail(categories) {
-  const links = categories.map(category => `<a class="cat-chip" href="category.html?id=${encodeURIComponent(category.id)}"><span>${escapeHTML(category.name)}</span></a>`).join('');
+  const visible = categories.slice(0, 10);
+  const links = visible.map(category => `<a class="cat-chip" href="category.html?id=${encodeURIComponent(category.id)}"><span>${escapeHTML(category.name)}</span></a>`).join('');
+  const more = categories.length > 10 ? '<a class="cat-chip cat-chip-more" href="categories.html"><span>Xem thêm</span></a>' : '';
   return `<section class="home-showcase wrap"><aside class="category-rail">
-    <div class="cats">${links}</div>
+    <div class="cats">${links}${more}</div>
   </aside><div class="showcase-ad"></div></section>`;
 }
 
-function renderFooter(settings) {
+export function renderFooter(settings) {
   const storeName = escapeHTML(settings.storeName || 'NA METAL');
   const address = escapeHTML(settings.address || 'Thượng Hồng, Hải Phòng');
   const hotline = String(settings.hotline || '').trim();
@@ -69,14 +86,14 @@ function renderFooter(settings) {
   </footer>`;
 }
 
-function renderContactShortcuts(settings) {
+export function renderContactShortcuts(settings) {
   const hotline = String(settings.hotline || '').trim();
   const phone = hotline.replace(/[^0-9+]/g, '');
   const phoneAction = hotline
     ? `<a class="contact-fab-phone is-collapsed" href="tel:${escapeHTML(phone)}" data-phone-reveal aria-expanded="false" aria-label="Hiện số hotline" title="Hiện số hotline">${phoneIcon()}<span class="contact-phone-number">${escapeHTML(hotline)}</span></a>`
     : `<span class="contact-fab-phone contact-fab-phone-disabled" aria-label="Hotline sẽ được cập nhật sau">${phoneIcon()}<span>Hotline</span></span>`;
   return `<aside class="contact-fab" aria-label="Liên hệ NA METAL">
-    <a class="contact-fab-zalo" href="${escapeHTML(settings.zaloUrl || 'https://zalo.me/')}" target="_blank" rel="noopener" aria-label="Chat qua Zalo" title="Chat qua Zalo"><span>Zalo</span></a>
+    <a class="contact-fab-zalo" href="${escapeHTML(normalizeZaloUrl(settings.zaloUrl) || 'https://zalo.me/')}" target="_blank" rel="noopener noreferrer" aria-label="Chat qua Zalo" title="Chat qua Zalo"><span>Zalo</span></a>
     ${phoneAction}
   </aside>`;
 }
@@ -89,7 +106,7 @@ function renderBottomNav(cartCount) {
   return `<nav class="bottom-nav" aria-label="Điều hướng cửa hàng">
     <a href="index.html"><b>⌂</b>Trang chủ</a>
     <a href="categories.html"><b>▦</b>Danh mục</a>
-    <a href="favorites.html"><b>☆</b>Yêu thích</a>
+    <a href="favorites.html"><b class="favorite-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z" /></svg></b>Yêu thích</a>
     <a href="cart.html"><span class="nav-icon">${cartIcon}<i>${cartCount}</i></span>Giỏ hàng</a>
     <a href="account.html"><b class="account-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></b>Tài khoản</a>
   </nav>`;
@@ -99,7 +116,7 @@ export function renderPublicShell({ page, body, settings, categories, cartCount,
   const titles = {
     favorites: 'Yêu thích', search: 'Kết quả tìm kiếm', cart: 'Giỏ hàng',
     checkout: 'Thông tin đặt hàng', 'order-lookup': 'Tra cứu đơn hàng',
-    about: 'Thông tin cửa hàng', account: 'Tài khoản'
+    about: 'Thông tin cửa hàng', account: 'Tài khoản', 'flash-sale': 'Flash Sale'
   };
   const main = body || (page === 'product'
     ? `<main class="wrap product-page"><div id="content"></div></main>`

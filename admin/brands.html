@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>NA METAL Admin · Thương hiệu</title>
+    <link rel="stylesheet" href="../assets/css/admin.css?v=admin-filter-width-20261225-1">
+    <script src="../assets/js/navigation-progress.js" defer></script>
+  </head>
+  <body data-admin="brands">
+    <div id="app"></div>
+    <script>
+      (() => {
+        try {
+          if (sessionStorage.getItem('na-metal-admin-session-ui') !== '1') return;
+          const root = document.getElementById('app');
+          const page = document.body.dataset.admin;
+          if (!root || page === 'login') return;
+          const key = 'na-metal-admin-ui:' + location.pathname + location.search + '::sidebar-nested-nav-v2';
+          const snapshot = sessionStorage.getItem(key) || sessionStorage.getItem('na-metal-admin-last-ui-v2');
+          if (!snapshot) return;
+          root.innerHTML = snapshot;
+          const navPage = page === 'product-form' ? 'products' : page;
+          root.querySelectorAll('.side a[href]').forEach(link => link.classList.toggle('on', link.getAttribute('href') === navPage + '.html'));
+          const title = root.querySelector('.top h1');
+          const activeLink = root.querySelector('.side a.on');
+          if (title && activeLink) title.textContent = activeLink.textContent;
+        } catch {}
+      })();
+    </script>
+
+    <script type="module" src="../assets/js/admin.js?v=admin-bulk-select-dom-fix-20261225-1"></script>
+  </body>
+</html>

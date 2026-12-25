@@ -1,1 +1,1 @@
-import {get,set} from './storage.js';export const favorites=()=>get('favorites',[]);export const toggleFavorite=id=>{let a=favorites();a=a.includes(id)?a.filter(x=>x!==id):[...a,id];set('favorites',a);return a.includes(id)};
+import {get,set} from './storage.js?v=order-lookup-v18-20261225-1';export const favorites=()=>get('favorites',[]).map(String);export const toggleFavorite=id=>{const target=String(id);let a=favorites();a=a.includes(target)?a.filter(x=>x!==target):[...a,target];set('favorites',a);return a.includes(target)};

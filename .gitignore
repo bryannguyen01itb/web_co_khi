@@ -1,0 +1,7 @@
+node_modules/
+functions/node_modules/
+.firebase/
+.wrangler/
+.runtimeconfig.json
+functions/.env*
+firebase-debug.log
