@@ -4118,12 +4118,13 @@ body[data-admin="orders"] .basic-orders-table th:nth-child(3) { width:8%!importa
 body[data-admin="orders"] .basic-orders-table th:nth-child(4) { width:9%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(5) { width:9%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(6) { width:7%!important; min-width:0!important; }
-body[data-admin="orders"] .basic-orders-table th:nth-child(7) { width:17%!important; min-width:0!important; }
+body[data-admin="orders"] .basic-orders-table th:nth-child(7) { width:14%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(8) { width:12%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(9) { width:8%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(10) { width:6%!important; min-width:0!important; }
 body[data-admin="orders"] .basic-orders-table th:nth-child(11) { width:7%!important; min-width:0!important; }
-body[data-admin="orders"] .basic-orders-table th:nth-child(12) { width:5%!important; min-width:0!important; }
+body[data-admin="orders"] .basic-orders-table th:nth-child(12) { width:8%!important; min-width:0!important; }
+body[data-admin="orders"] .basic-orders-table th:last-child,body[data-admin="orders"] .basic-orders-table td:last-child { padding-inline:18px!important; text-align:center!important; }
 body[data-admin="orders"] .basic-orders-table td:nth-child(2),body[data-admin="orders"] .basic-orders-table td:nth-child(3),body[data-admin="orders"] .basic-orders-table td:nth-child(4),body[data-admin="orders"] .basic-orders-table td:nth-child(5),body[data-admin="orders"] .basic-orders-table td:nth-child(7),body[data-admin="orders"] .basic-orders-table td:nth-child(10) { overflow-wrap:anywhere; }
 .taxonomy-toolbar { width:100%; }
 .taxonomy-toolbar.synced-list-toolbar { flex:0 0 auto; }
