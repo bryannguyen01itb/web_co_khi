@@ -34,7 +34,7 @@ function renderHeader({ cartCount, searchTerm, categories = [] }) {
         <a class="logo" href="index.html">NA METAL<b>.</b></a>
         <div class="desktop-category-menu">
           <button class="desktop-category-toggle" type="button" data-category-menu-toggle aria-expanded="false" aria-controls="desktop-category-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Danh mục</span><svg class="category-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>
-          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.slice(0,10).map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}">${escapeHTML(category.name)}<span aria-hidden="true">›</span></a>`).join('')}${categories.length>10?'<a class="desktop-category-more" href="categories.html">Xem thêm<span aria-hidden="true">›</span></a>':''}</div>
+          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.slice(0,10).map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}"><span class="desktop-category-label">${escapeHTML(category.name)}</span><span aria-hidden="true">›</span></a>`).join('')}${categories.length>10?'<a class="desktop-category-more" href="categories.html">Xem thêm<span aria-hidden="true">›</span></a>':''}</div>
         </div>
         <form class="searchbar" action="search.html">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
@@ -60,8 +60,16 @@ function renderCategoryRail(categories) {
 }
 
 export function renderFooter(settings) {
+  const rawMapUrl = String(settings.mapUrl || '').trim();
+  let mapUrl = '';
+  let mapIsShareLink = false;
+  try { const parsed = new URL(rawMapUrl); mapIsShareLink = parsed.protocol === 'https:' && parsed.hostname === 'maps.app.goo.gl' && parsed.pathname.length > 1; if (mapIsShareLink || (parsed.protocol === 'https:' && ['www.google.com', 'maps.google.com'].includes(parsed.hostname) && parsed.pathname.startsWith('/maps'))) mapUrl = parsed.href; } catch {}
   const storeName = escapeHTML(settings.storeName || 'NA METAL');
-  const address = escapeHTML(settings.address || 'Thượng Hồng, Hải Phòng');
+  const rawAddress = String(settings.address || 'Thượng Hồng, Hải Phòng');
+  const address = escapeHTML(rawAddress);
+  const sharedMapId = mapIsShareLink ? new URL(mapUrl).pathname.slice(1) : '';
+  const knownSharedMapEmbeds = { '1YvyLix232TkuEf99': 'https://www.google.com/maps?q=20.8561117,106.2035378&z=16&output=embed' };
+  const mapEmbedUrl = mapIsShareLink ? (knownSharedMapEmbeds[sharedMapId] || `https://www.google.com/maps?q=${encodeURIComponent(rawAddress)}&output=embed`) : mapUrl;
   const hotline = String(settings.hotline || '').trim();
   const phone = hotline.replace(/[^0-9+]/g, '');
   const email = String(settings.email || '').trim();
@@ -80,6 +88,10 @@ export function renderFooter(settings) {
         <a href="about.html#wholesale">› Đặt hàng buôn</a>
         <a href="about.html#wholesale-policy">› Chính sách bán buôn</a>
         <a href="about.html#feedback">› Đóng góp ý kiến</a>
+      </section>
+      <section class="footer-location">
+        <h2>VỊ TRÍ CỬA HÀNG</h2>
+        ${mapUrl ? `<iframe src="${escapeHTML(mapEmbedUrl)}" title="Bản đồ vị trí ${storeName}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>${mapIsShareLink ? `<a class="footer-map-open" href="${escapeHTML(mapUrl)}" target="_blank" rel="noopener noreferrer">Mở vị trí chính xác trên Google Maps ↗</a>` : ''}` : `<div class="footer-map-empty">Thêm link Google Maps trong Admin → Thông tin shop.</div>`}
       </section>
     </div>
     <div class="footer-bottom">© 2026 ${storeName} · Kim khí và dụng cụ</div>

@@ -21,6 +21,19 @@
   background-repeat:no-repeat;
   background-position:right 13px center
 }
+.search-filters .search-apply {
+  min-height:42px;
+  padding:0 20px;
+  border:0;
+  border-radius:12px;
+  background:#d63d36;
+  color:#fff;
+  font:700 12px 'DM Sans',sans-serif;
+  cursor:pointer
+}
+.search-filters .search-apply:hover {
+  background:#bd332e
+}
 .search-filters select.filter:focus {
   outline:0;
   border-color:#aa8bc8;

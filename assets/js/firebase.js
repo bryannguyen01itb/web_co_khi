@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { cacheGet, cacheSet, clearLegacyBrowserData, clearLocalShopData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=order-lookup-v20-20261225-1';
+import { cacheGet, cacheSet, clearLegacyBrowserData, clearLocalShopData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCXjmbAsHgKWU9yo-3K5Cm9tAH9Vxhm400',
@@ -147,12 +147,14 @@ export const logoutAdmin = async () => {
   const products = cacheGet('products') || [];
   cacheSet('products', products.filter(product => product.status === 'published'));
   cacheSet('orders', []);
+  cacheSet('monthlyReports', []);
   await writePersistentStoreCache(persistentSnapshot(false), false);
 };
 
 function persistentSnapshot(admin = false) {
   const data = Object.fromEntries(STORE_CACHE_KEYS.map(key => [key, cacheGet(key)]).filter(([, value]) => value !== undefined));
   if (!admin) delete data.orders;
+  if (!admin) delete data.monthlyReports;
   return data;
 }
 
@@ -207,6 +209,12 @@ function startLiveStoreUpdates(admin, includeOrders) {
       cacheSet('orders', orders);
       void persistChangedData(['orders']);
     }, error => console.warn('Không nhận được cập nhật đơn hàng từ Firestore.', error)));
+    liveUnsubscribers.push(onSnapshot(collection(db, 'monthlyReports'), snapshot => {
+      const reports = snapshot.docs.map(item => item.data());
+      if (stableJson(cacheGet('monthlyReports') || []) === stableJson(reports)) return;
+      cacheSet('monthlyReports', reports);
+      void persistChangedData(['monthlyReports']);
+    }, error => console.warn('Không nhận được báo cáo tháng từ Firestore.', error)));
   }
 }
 
@@ -230,7 +238,9 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
         ? { ...localCache.data, products: (localCache.data.products || []).filter(product => product.status === 'published') }
         : localCache.data;
       if (!admin) delete cached.orders;
+      if (!admin) delete cached.monthlyReports;
       for (const key of STORE_CACHE_KEYS) if (cached[key] !== undefined) cacheSet(key, cached[key]);
+      if (admin) cacheSet('monthlyReports', cached.monthlyReports || []);
       knownProducts = new Map((cached.products || []).map(product => [String(product.id), cloneProduct(product)]));
       startLiveStoreUpdates(admin, includeOrders);
       if (admin && includeOrders) {
@@ -252,9 +262,15 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
     const productQuery = admin
       ? collection(db, 'products')
       : query(collection(db, 'products'), where('status', '==', 'published'));
-    const [siteSnapshot, productSnapshot, reviewSnapshot, orderSnapshot] = await Promise.all([
+    const [siteSnapshot, productSnapshot, reviewSnapshot, orderSnapshot, monthlyReportSnapshot] = await Promise.all([
       getDocs(collection(db, 'siteData')), getDocs(productQuery), getDocs(collection(db, 'productReviews')),
-      admin && includeOrders ? getDocs(collection(db, 'orders')) : Promise.resolve(null)
+      admin && includeOrders ? getDocs(collection(db, 'orders')) : Promise.resolve(null),
+      admin && includeOrders
+        ? getDocs(collection(db, 'monthlyReports')).catch(error => {
+          console.warn('Chưa đọc được báo cáo tháng; vẫn tiếp tục tải dữ liệu cửa hàng.', error);
+          return null;
+        })
+        : Promise.resolve(null)
     ]);
     const cloudProducts = productSnapshot.docs.map(item => item.data());
     for (const item of siteSnapshot.docs) cacheSet(item.id, item.data().value);
@@ -267,6 +283,7 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
     if (admin && includeOrders) {
       const indexedOrders = await ensureOrderLookupDocuments(orderSnapshot.docs.map(item => item.data()));
       cacheSet('orders', await reconcileLegacyOrderSales(indexedOrders));
+      cacheSet('monthlyReports', (monthlyReportSnapshot?.docs || []).map(item => item.data()));
     }
     void writePersistentStoreCache(persistentSnapshot(admin), admin);
     startLiveStoreUpdates(admin, includeOrders);
@@ -286,7 +303,8 @@ export async function clearShopContent() {
     getDocs(collection(db, 'siteData')),
     getDocs(collection(db, 'productReviews')),
     getDocs(collection(db, 'orders')),
-    getDocs(collection(db, 'orderLookups'))
+    getDocs(collection(db, 'orderLookups')),
+    getDocs(collection(db, 'monthlyReports'))
   ]);
   const references = snapshots.flatMap(snapshot => snapshot.docs.map(item => item.ref));
   for (let start = 0; start < references.length; start += 400) {
@@ -294,7 +312,7 @@ export async function clearShopContent() {
     references.slice(start, start + 400).forEach(reference => batch.delete(reference));
     await batch.commit();
   }
-  for (const key of ['products', 'categories', 'brands', 'banners', 'homepage', 'collections', 'settings', 'productReviews', 'orders']) cacheSet(key, []);
+  for (const key of ['products', 'categories', 'brands', 'banners', 'homepage', 'collections', 'settings', 'productReviews', 'orders', 'monthlyReports']) cacheSet(key, []);
   cacheSet('brandMetadata', {});
   cacheSet('settings', {});
   knownProducts.clear();
@@ -317,7 +335,7 @@ export function writeStoreValue(key, value) {
   if (loadingRemote) return Promise.resolve();
   writeQueue = writeQueue.then(async () => {
     if (key === 'products') {
-      if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) return;
+      if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) throw new Error('Phiên đăng nhập admin không hợp lệ, không thể lưu sản phẩm. Hãy đăng nhập lại.');
       const nextProducts = new Map(value.map(item => [String(item.id), item]));
       const operations = [];
       for (const [id, product] of nextProducts) {
@@ -336,6 +354,11 @@ export function writeStoreValue(key, value) {
       knownProducts = new Map([...nextProducts].map(([id, product]) => [id, cloneProduct(product)]));
     } else if (['categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings'].includes(key)) {
       await setDoc(doc(db, 'siteData', key), { value });
+    } else if (key === 'monthlyReports') {
+      if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) return;
+      for (const report of value) {
+        if (report?.month) await setDoc(doc(db, 'monthlyReports', String(report.month)), report);
+      }
     } else if (key === 'orders') {
       for (const order of value) {
         const reference = doc(db, 'orders', String(order.id));
@@ -353,13 +376,21 @@ export function writeStoreValue(key, value) {
       }
     }
     const admin = auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL;
-    if (STORE_CACHE_KEYS.includes(key) && (key !== 'orders' || admin)) await writePersistentStoreCache(persistentSnapshot(admin), admin);
+    if (STORE_CACHE_KEYS.includes(key) && (admin || (key !== 'orders' && key !== 'monthlyReports'))) await writePersistentStoreCache(persistentSnapshot(admin), admin);
   }).catch(error => {
     writeFailure = error;
     console.error(`Firestore: không lưu được ${key}`, error);
     window.dispatchEvent(new CustomEvent('cloud-save-error', { detail: { key, error } }));
   });
   return writeQueue;
+}
+
+export async function saveAdminProduct(product) {
+  if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) throw new Error('Phiên đăng nhập admin không hợp lệ. Hãy đăng nhập lại rồi thử lưu sản phẩm.');
+  const id = String(product?.id || '');
+  if (!id) throw new Error('Sản phẩm chưa có mã định danh.');
+  await setDoc(doc(db, 'products', id), product);
+  knownProducts.set(id, cloneProduct(product));
 }
 
 export async function flushCloudWrites() {

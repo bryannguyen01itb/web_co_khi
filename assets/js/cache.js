@@ -4,7 +4,7 @@ const CACHE_STORE = 'records';
 const SESSION_CACHE_KEY = 'na-metal-ui-cache-v1';
 export const STORE_CACHE_TTL = 5 * 60 * 1000;
 export const ADMIN_CACHE_TTL = 30 * 60 * 1000;
-export const STORE_CACHE_KEYS = ['products', 'categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings', 'productReviews', 'orders'];
+export const STORE_CACHE_KEYS = ['products', 'categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings', 'productReviews', 'orders', 'monthlyReports'];
 
 const siteScript = document.querySelector('script[src*="app.js"],script[src*="admin.js"]');
 if ('serviceWorker' in navigator && siteScript) {

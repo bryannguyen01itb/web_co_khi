@@ -39,6 +39,10 @@ service cloud.firestore {
       );
     }
 
+    match /monthlyReports/{monthId} {
+      allow read, write: if isAdmin();
+    }
+
     match /orderLookups/{lookupKey} {
       allow get: if true;
       allow list: if false;

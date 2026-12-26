@@ -6,7 +6,8 @@
     <title>
       NA METAL Admin · Sản phẩm
     </title>
-    <link rel="stylesheet" href="../assets/css/admin.css?v=admin-filter-width-20261225-1">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=admin-light-blue-theme-20261226-37">
+    <link rel="stylesheet" href="../assets/css/admin-design-system.css?v=admin-ds-v10">
     <script src="../assets/js/navigation-progress.js" defer></script>
   </head>
   <body data-admin="products">
@@ -18,20 +19,21 @@
           const root = document.getElementById('app');
           const page = document.body.dataset.admin;
           if (!root || page === 'login') return;
-          const key = 'na-metal-admin-ui:' + location.pathname + location.search + '::sidebar-nested-nav-v2';
-          const snapshot = sessionStorage.getItem(key) || sessionStorage.getItem('na-metal-admin-last-ui-v2');
+          const key = 'na-metal-admin-ui:' + location.pathname + location.search + '::sidebar-nested-nav-v3';
+          const snapshot = sessionStorage.getItem(key) || sessionStorage.getItem('na-metal-admin-last-ui-v3') || sessionStorage.getItem('na-metal-admin-last-ui-v2');
           if (!snapshot) return;
           root.innerHTML = snapshot;
           const navPage = page === 'product-form' ? 'products' : page;
           root.querySelectorAll('.side a[href]').forEach(link => link.classList.toggle('on', link.getAttribute('href') === navPage + '.html'));
           const title = root.querySelector('.top h1');
           const activeLink = root.querySelector('.side a.on');
-          if (title && activeLink) title.textContent = activeLink.textContent;
+          const activeLabel = activeLink?.querySelector("span:not(.side-icon)");
+          if (title && activeLabel) title.textContent = activeLabel.textContent;
         } catch {}
       })();
     </script>
 
-    <script type="module" src="../assets/js/admin.js?v=admin-bulk-select-dom-fix-20261225-1">
+    <script type="module" src="../assets/js/admin.js?v=admin-monthly-reports-20261226-47">
     </script>
   </body>
 </html>

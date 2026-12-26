@@ -1,0 +1,136 @@
+export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
+  let products = initialProducts;
+  let categories = initialCategories;
+  let currentPage = 1;
+  let pageSize = 10;
+  const selectedIds = new Set();
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const price = value => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)}₫`;
+  const saleEnabled = product => Boolean(product.saleEnabled && Number(product.price) > 0 && Number(product.salePrice) > 0 && Number(product.salePrice) < Number(product.price));
+  const isSaleProduct = product => saleEnabled(product);
+  const $ = selector => view.querySelector(selector);
+
+  view.innerHTML = `<div class="admin-list-toolbar product-list-toolbar"><input id="q" type="search" placeholder="Tìm sản phẩm..."><select id="product-category-filter"><option value="">Mọi danh mục</option>${categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join('')}</select><select id="product-page-size" aria-label="Số sản phẩm mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></select><button type="button" class="btn gray" id="product-clear-filters">Xóa tất cả lọc</button><span id="product-count"></span><button type="button" class="btn" id="product-add">+ Thêm sản phẩm</button><button type="button" class="btn red" id="product-bulk-delete" disabled>Xóa đã chọn</button></div><section id="product-admin-list" class="product-admin-list"></section><div class="products-table-footer"><span id="product-page-summary"></span><div id="product-pagination" class="inline-pagination products-pagination"></div></div>`;
+
+  const openEditor = productId => {
+    const overlay = document.createElement('div');
+    overlay.className = 'admin-dialog-backdrop';
+    const formUrl = new URL('product-form.html', location.href);
+    formUrl.searchParams.set('modal', '1');
+    if (productId) formUrl.searchParams.set('id', productId);
+    overlay.innerHTML = `<section class="admin-dialog product-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="product-editor-title"><header class="product-editor-modal-header"><h2 id="product-editor-title">${productId ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h2><div><button type="button" class="btn gray" data-product-modal-close>Hủy</button><button type="button" class="btn" data-product-modal-save disabled>Lưu sản phẩm</button></div></header><iframe class="product-editor-frame" src="${formUrl.href}" title="${productId ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}"></iframe></section>`;
+    const close = () => { window.removeEventListener('message', onMessage); overlay.remove(); };
+    const saveButton = overlay.querySelector('[data-product-modal-save]');
+    const frame = overlay.querySelector('.product-editor-frame');
+    const onMessage = event => {
+      if (event.origin !== location.origin) return;
+      if (event.data?.type === 'na-metal-product-saved') {
+        const savedProduct = event.data.product;
+        if (savedProduct?.id) {
+          const index = products.findIndex(product => String(product.id) === String(savedProduct.id));
+          if (index < 0) products = [...products, savedProduct]; else products[index] = savedProduct;
+          draw();
+        }
+        close();
+      }
+      if (event.data?.type === 'na-metal-product-ready') saveButton.disabled = false;
+      if (event.data?.type === 'na-metal-product-saving') saveButton.disabled = true;
+      if (event.data?.type === 'na-metal-product-save-failed') { saveButton.disabled = false; void adminNotice(`Chưa lưu được sản phẩm: ${event.data.message || 'lỗi ghi Firebase'}`, 'Lưu chưa thành công'); }
+    };
+    overlay.querySelector('[data-product-modal-close]').onclick = close;
+    saveButton.onclick = () => frame.contentWindow?.document.querySelector('#form')?.requestSubmit();
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+    window.addEventListener('message', onMessage);
+    document.body.append(overlay);
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
+  };
+
+  const draw = () => {
+    const term = $('#q').value.trim().toLocaleLowerCase('vi');
+    const categoryId = $('#product-category-filter').value;
+    const filtered = products.filter(product => fuzzyMatch(term, `${product.name} ${product.brand || ''} ${(product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name || '').join(' ')}`) && (!categoryId || (product.categories || []).some(id => String(id) === categoryId))).slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    currentPage = Math.min(currentPage, pages);
+    $('#product-count').textContent = `${filtered.length} sản phẩm`;
+    const current = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    $('#product-admin-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="admin-data-table products-table ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="product-select-page" aria-label="Chọn toàn bộ sản phẩm trên trang"></th><th>Ảnh</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Giá nhập</th><th>Thương hiệu</th><th>Danh mục</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${current.map(product => `<tr><td><input type="checkbox" data-product-select="${escape(product.id)}" ${selectedIds.has(String(product.id)) ? 'checked' : ''} aria-label="Chọn ${escape(product.name)}"></td><td><img class="admin-table-product-image" src="${escape(product.image || '')}" alt="${escape(product.name)}"></td><td><strong>${escape(product.name)}</strong>${isSaleProduct(product) ? `<small class="admin-table-subtext">Sale ${Math.round((Number(product.price) - Number(product.salePrice)) / Number(product.price) * 100)}% OFF</small>` : ''}</td><td>${price(product.price)}</td><td>${product.costPrice == null ? '—' : price(product.costPrice)}</td><td>${escape(product.brand || '—')}</td><td>${escape((product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name).filter(Boolean).join(' · ') || '—')}</td><td>${formatAdminDate(product.createdAt)}</td><td>${formatAdminDate(product.updatedAt || product.createdAt)}</td><td>${Number(product.stock ?? 0)}</td><td><span class="status-pill ${product.status === 'published' ? 'published' : 'draft'}">${product.status === 'published' ? 'Đang bán' : 'Bản nháp'}</span></td><td><div class="product-row-actions"><select class="admin-product-action" data-product-action="${escape(product.id)}" aria-label="Thao tác với ${escape(product.name)}"><option value="">•••</option><option value="edit">Sửa</option><option value="copy">Nhân bản</option><option value="hide">${product.status === 'published' ? 'Ẩn sản phẩm' : 'Đăng sản phẩm'}</option><option value="delete">Xóa</option></select></div></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy sản phẩm.</td></tr>'}</tbody></table></div>`;
+    const slots = pages <= 5 ? Array.from({ length: pages }, (_, index) => index + 1) : [...new Set([1, Math.max(2, currentPage - 1), currentPage, Math.min(pages - 1, currentPage + 1), pages])].sort((a, b) => a - b);
+    let previous = 0;
+    $('#product-pagination').innerHTML = `<button class="btn gray pagination-arrow" data-prod-step="-1" ${currentPage === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${slots.map(number => { const gap = number - previous > 1 ? '<span class="pagination-ellipsis">…</span>' : ''; previous = number; return gap + `<button class="btn gray pagination-number ${number === currentPage ? 'current' : ''}" data-prod-page="${number}" ${number === currentPage ? 'aria-current="page"' : ''}>${number}</button>`; }).join('')}<button class="btn gray pagination-arrow" data-prod-step="1" ${currentPage === pages ? 'disabled' : ''} aria-label="Trang sau">›</button>`;
+    const start = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
+    $('#product-page-summary').textContent = filtered.length ? `${start}–${Math.min(currentPage * pageSize, filtered.length)} / ${filtered.length} sản phẩm` : '0 sản phẩm';
+    const selectPage = $('#product-select-page');
+    if (selectPage) selectPage.checked = current.length > 0 && current.every(product => selectedIds.has(String(product.id)));
+    $('#product-bulk-delete').disabled = selectedIds.size === 0;
+    $('#product-bulk-delete').textContent = selectedIds.size ? `Xóa đã chọn (${selectedIds.size})` : 'Xóa đã chọn';
+    view.querySelectorAll('[data-product-action]').forEach(enhanceSelect);
+  };
+
+  const deleteProducts = async selected => {
+    if (!selected.length) return;
+    if (!await adminPrompt({ title: selected.length === 1 ? 'Xóa sản phẩm?' : 'Xóa nhiều sản phẩm?', message: selected.length === 1 ? `Xóa “${selected[0].name}” khỏi Firebase và dọn ảnh Cloudinary?` : `Xóa ${selected.length} sản phẩm khỏi Firebase và dọn ảnh Cloudinary tương ứng?`, confirmLabel: selected.length === 1 ? 'Xóa sản phẩm' : `Xóa ${selected.length} sản phẩm`, danger: true })) return;
+    const stopBusy = adminBusy(`Đang xóa ${selected.length} sản phẩm…`);
+    const removedIds = new Set(selected.map(product => String(product.id)));
+    products = products.filter(product => !removedIds.has(String(product.id)));
+    selected.forEach(product => selectedIds.delete(String(product.id)));
+    set('products', products);
+    try {
+      await flushCloudWrites();
+      const cleanup = await deleteCloudinaryProductImages(selected.flatMap(productCloudinaryIds));
+      draw();
+      stopBusy();
+      await adminNotice(cleanup === null ? `Đã xóa ${selected.length} sản phẩm. Ảnh được đưa vào hàng chờ dọn.` : `Đã xóa ${selected.length} sản phẩm và ${cleanup} ảnh Cloudinary.`);
+    } catch (error) {
+      stopBusy();
+      await adminNotice(`Chưa xóa được sản phẩm: ${error.message || 'lỗi kết nối'}`, 'Xóa chưa thành công');
+    }
+  };
+
+  $('#product-add').onclick = () => openEditor(null);
+  $('#q').oninput = () => { currentPage = 1; draw(); };
+  $('#product-category-filter').onchange = () => { currentPage = 1; draw(); };
+  $('#product-page-size').onchange = () => { pageSize = Number($('#product-page-size').value) || 10; currentPage = 1; draw(); };
+  $('#product-clear-filters').onclick = () => { $('#q').value = ''; $('#product-category-filter').value = ''; $('#product-page-size').value = '10'; pageSize = 10; currentPage = 1; view.querySelectorAll('#product-category-filter,#product-page-size').forEach(select => { const wrapper = select.closest('.admin-select'); if (wrapper) { wrapper.querySelector('.admin-select-trigger span').textContent = select.options[select.selectedIndex]?.textContent || ''; wrapper.querySelectorAll('.admin-select-option').forEach((option, index) => option.setAttribute('aria-selected', String(index === select.selectedIndex))); } }); draw(); };
+  view.onchange = event => {
+    if (event.target.id === 'product-select-page') {
+      view.querySelectorAll('[data-product-select]').forEach(input => { if (event.target.checked) selectedIds.add(input.dataset.productSelect); else selectedIds.delete(input.dataset.productSelect); });
+      draw();
+      return;
+    }
+    if (event.target.matches('[data-product-select]')) {
+      if (event.target.checked) selectedIds.add(event.target.dataset.productSelect); else selectedIds.delete(event.target.dataset.productSelect);
+      draw();
+      return;
+    }
+    const action = event.target.closest('[data-product-action]');
+    if (!action || !action.value) return;
+    const product = products.find(item => String(item.id) === action.dataset.productAction);
+    const value = action.value;
+    action.value = '';
+    if (!product) return;
+    if (value === 'edit') { openEditor(product.id); return; }
+    if (value === 'delete') { void deleteProducts([product]); return; }
+    if (value === 'copy') {
+      products = [...products, { ...product, id: uid(), name: `${product.name} (copy)`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }];
+      set('products', products);
+      void flushCloudWrites().then(() => { draw(); return adminNotice('Đã nhân bản sản phẩm.'); }).catch(error => adminNotice(`Chưa nhân bản được sản phẩm: ${error.message || 'lỗi kết nối'}`, 'Lưu chưa thành công'));
+      return;
+    }
+    if (value === 'hide') {
+      products = products.map(item => String(item.id) === String(product.id) ? { ...item, status: item.status === 'published' ? 'draft' : 'published', updatedAt: new Date().toISOString() } : item);
+      set('products', products);
+      void flushCloudWrites().then(() => { draw(); return adminNotice('Đã cập nhật trạng thái sản phẩm.'); }).catch(error => adminNotice(`Chưa cập nhật được sản phẩm: ${error.message || 'lỗi kết nối'}`, 'Lưu chưa thành công'));
+    }
+  };
+  view.onclick = event => {
+    if (event.target.closest('#product-bulk-delete')) { void deleteProducts(products.filter(product => selectedIds.has(String(product.id)))); return; }
+    const directPage = event.target.closest('[data-prod-page]');
+    if (directPage) { currentPage = Number(directPage.dataset.prodPage); draw(); return; }
+    const step = event.target.closest('[data-prod-step]');
+    if (step) { currentPage += Number(step.dataset.prodStep); draw(); }
+  };
+  draw();
+  registerLiveRenderer('products', () => { products = get('products', []); draw(); });
+  registerLiveRenderer('categories', () => { categories = get('categories', []); const filter = $('#product-category-filter'); const selected = filter.value; if (filter.parentElement?.classList.contains('admin-select')) filter.parentElement.replaceWith(filter); filter.innerHTML = '<option value="">Mọi danh mục</option>' + categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join(''); filter.value = selected; enhanceSelect(filter); draw(); });
+  registerLiveRenderer('brands', () => { draw(); });
+}

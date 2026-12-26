@@ -156,7 +156,7 @@
     font-weight:750;
   }
   .desktop-category-panel a:hover { background:#f0f2f4; }
-  .desktop-category-panel a span { color:#8b949d; font-size:21px; }
+  .desktop-category-panel a>span[aria-hidden="true"] { color:#8b949d; font-size:21px; }
 }
 @media (max-width:900px) {
   .desktop-category-menu { display:none; }

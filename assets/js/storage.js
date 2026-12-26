@@ -1,5 +1,5 @@
-import { writeStoreValue } from './firebase.js?v=product-save-baseline-fix-20261225-1';
-import { cacheGet, cacheSet } from './cache.js?v=order-lookup-v20-20261225-1';
+import { writeStoreValue } from './firebase.js?v=product-save-baseline-fix-20261225-2';
+import { cacheGet, cacheSet } from './cache.js?v=reports-cache-v1';
 export const DB = 'shopora_store_v2';
 export const get = (key, fallback = []) => {
   if (key === 'cart' || key === 'favorites') {
