@@ -281,17 +281,18 @@ body[data-admin="brands"] .brands-table .admin-table-edit {
   .report-ad-fields { grid-template-columns:minmax(0,1fr); }
 }
 .report-orders-table { table-layout:fixed; min-width:1120px; }
-.report-orders-table th:first-child,.report-orders-table td:first-child { width:10%!important; min-width:112px!important; text-align:left; }
+.report-orders-table th:first-child,.report-orders-table td:first-child { width:8%; min-width:112px; text-align:left; }
 .report-orders-table th:nth-child(1),.report-orders-table td:nth-child(1) { white-space:nowrap; }
-.report-orders-table th:nth-child(2),.report-orders-table td:nth-child(2) { width:15%; }
-.report-orders-table th:nth-child(3),.report-orders-table td:nth-child(3) { width:8%; }
-.report-orders-table th:nth-child(4),.report-orders-table td:nth-child(4) { width:17%; white-space:normal; }
-.report-orders-table th:nth-child(5),.report-orders-table td:nth-child(5) { width:6%; text-align:center; }
-.report-orders-table th:nth-child(6),.report-orders-table td:nth-child(6) { width:8%; }
-.report-orders-table th:nth-child(7),.report-orders-table td:nth-child(7) { width:9%; white-space:nowrap; }
+.report-orders-table th:nth-child(2),.report-orders-table td:nth-child(2) { width:11%; }
+.report-orders-table th:nth-child(3),.report-orders-table td:nth-child(3) { width:11%; }
+.report-orders-table th:nth-child(4),.report-orders-table td:nth-child(4) { width:8%; white-space:normal; }
+.report-orders-table th:nth-child(5),.report-orders-table td:nth-child(5) { width:17%; text-align:left; }
+.report-orders-table th:nth-child(6),.report-orders-table td:nth-child(6) { width:6%; text-align:center; }
+.report-orders-table th:nth-child(7),.report-orders-table td:nth-child(7) { width:7%; white-space:nowrap; }
 .report-orders-table th:nth-child(8),.report-orders-table td:nth-child(8) { width:8%; white-space:nowrap; }
-.report-orders-table th:nth-child(9),.report-orders-table td:nth-child(9) { width:10%; white-space:nowrap; }
-.report-orders-table th:nth-child(10),.report-orders-table td:nth-child(10) { width:9%; white-space:nowrap; }
+.report-orders-table th:nth-child(9),.report-orders-table td:nth-child(9) { width:8%; white-space:nowrap; }
+.report-orders-table th:nth-child(10),.report-orders-table td:nth-child(10) { width:8%; white-space:nowrap; }
+.report-orders-table th:nth-child(11),.report-orders-table td:nth-child(11) { width:8%; white-space:nowrap; }
 .report-order-id { overflow-wrap:anywhere; }
 .report-product-name { font-weight:650; }
 

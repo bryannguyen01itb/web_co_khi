@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { cacheGet, cacheSet, clearLegacyBrowserData, clearLocalShopData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
 
 const firebaseConfig = {
@@ -218,7 +218,7 @@ function startLiveStoreUpdates(admin, includeOrders) {
   }
 }
 
-export async function hydrateStore({ admin = false, includeOrders = false } = {}) {
+export async function hydrateStore({ admin = false, includeOrders = false, forceRemote = false } = {}) {
   clearLegacyBrowserData();
   loadingRemote = true;
   try {
@@ -233,7 +233,7 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
     // Show the most recent cached snapshot immediately, even after its refresh TTL.
     // Firestore listeners below replace stale values in the background.
     const cacheUsable = Boolean(localCache?.data?.products);
-    if (cacheUsable) {
+    if (cacheUsable && !forceRemote) {
       const cached = localCache.admin && !admin
         ? { ...localCache.data, products: (localCache.data.products || []).filter(product => product.status === 'published') }
         : localCache.data;
@@ -262,11 +262,12 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
     const productQuery = admin
       ? collection(db, 'products')
       : query(collection(db, 'products'), where('status', '==', 'published'));
+    const readCollection = reference => forceRemote ? getDocsFromServer(reference) : getDocs(reference);
     const [siteSnapshot, productSnapshot, reviewSnapshot, orderSnapshot, monthlyReportSnapshot] = await Promise.all([
-      getDocs(collection(db, 'siteData')), getDocs(productQuery), getDocs(collection(db, 'productReviews')),
-      admin && includeOrders ? getDocs(collection(db, 'orders')) : Promise.resolve(null),
+      readCollection(collection(db, 'siteData')), readCollection(productQuery), readCollection(collection(db, 'productReviews')),
+      admin && includeOrders ? readCollection(collection(db, 'orders')) : Promise.resolve(null),
       admin && includeOrders
-        ? getDocs(collection(db, 'monthlyReports')).catch(error => {
+        ? readCollection(collection(db, 'monthlyReports')).catch(error => {
           console.warn('Chưa đọc được báo cáo tháng; vẫn tiếp tục tải dữ liệu cửa hàng.', error);
           return null;
         })
@@ -287,6 +288,11 @@ export async function hydrateStore({ admin = false, includeOrders = false } = {}
     }
     void writePersistentStoreCache(persistentSnapshot(admin), admin);
     startLiveStoreUpdates(admin, includeOrders);
+    if (forceRemote) {
+      const refreshedKeys = ['products', 'categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings', 'productReviews'];
+      if (admin && includeOrders) refreshedKeys.push('orders', 'monthlyReports');
+      window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: refreshedKeys, source: 'manual-refresh' } }));
+    }
     return true;
   } catch (error) {
     console.error('Firestore chưa đọc được; tiếp tục với dữ liệu lưu trong trình duyệt.', error);
@@ -407,8 +413,12 @@ export async function uploadProductImage(dataUrl, filename = 'product-image.jpg'
   const response = await fetch(dataUrl);
   const blob = await response.blob();
   const body = new FormData();
+  const safeAssetPart = value => String(value || 'product').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 72) || 'product';
+  const randomAssetSuffix = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  const publicId = `${safeAssetPart(productId)}-${safeAssetPart(slot)}-${randomAssetSuffix}`;
   body.append('file', blob, filename);
   body.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  body.append('public_id', publicId);
   const result = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body });
   const payload = await result.json();
   if (!result.ok || !payload.secure_url) throw new Error(payload.error?.message || `Cloudinary không nhận được ảnh (HTTP ${result.status}). Kiểm tra preset unsigned “${CLOUDINARY_UPLOAD_PRESET}”.`);

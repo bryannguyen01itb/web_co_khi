@@ -1,4 +1,4 @@
-import { writeStoreValue } from './firebase.js?v=product-save-baseline-fix-20261225-2';
+import { writeStoreValue } from './firebase.js?v=admin-firestore-refresh-button-20261226-3';
 import { cacheGet, cacheSet } from './cache.js?v=reports-cache-v1';
 export const DB = 'shopora_store_v2';
 export const get = (key, fallback = []) => {

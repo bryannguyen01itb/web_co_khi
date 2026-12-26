@@ -72,11 +72,13 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     const stopBusy = adminBusy(`Đang xóa ${selected.length} sản phẩm…`);
     const removedIds = new Set(selected.map(product => String(product.id)));
     products = products.filter(product => !removedIds.has(String(product.id)));
+    const retainedImageIds = new Set(products.flatMap(productCloudinaryIds));
+    const cleanupImageIds = selected.flatMap(productCloudinaryIds).filter(id => !retainedImageIds.has(id));
     selected.forEach(product => selectedIds.delete(String(product.id)));
     set('products', products);
     try {
       await flushCloudWrites();
-      const cleanup = await deleteCloudinaryProductImages(selected.flatMap(productCloudinaryIds));
+      const cleanup = await deleteCloudinaryProductImages(cleanupImageIds);
       draw();
       stopBusy();
       await adminNotice(cleanup === null ? `Đã xóa ${selected.length} sản phẩm. Ảnh được đưa vào hàng chờ dọn.` : `Đã xóa ${selected.length} sản phẩm và ${cleanup} ảnh Cloudinary.`);
