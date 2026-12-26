@@ -1,12 +1,12 @@
 /* Public stylesheet entry point. Import order is the public cascade order. */
-@import url("./modules/tokens.css?v=homepage-title-scale-20261225-1");
-@import url("./modules/base.css?v=homepage-title-scale-20261225-1");
-@import url("./modules/header.css?v=home-category-panel-spread-20261225-1");
-@import url("./modules/storefront.css?v=seasonal-decorations-20261225-4");
-@import url("./modules/structure.css?v=homepage-title-scale-20261225-1");
-@import url("./modules/controls.css?v=homepage-title-scale-20261225-1");
-@import url("./modules/theme.css?v=homepage-title-scale-20261225-1");
-@import url("./modules/commerce.css?v=checkout-region-picker-20261226-1");
+@import url("./modules/tokens.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/base.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/header.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/storefront.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/structure.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/controls.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/theme.css?v=be-vietnam-pro-20261226-1");
+@import url("./modules/commerce.css?v=be-vietnam-pro-20261226-1");
 @import url("./modules/refinements.css?v=detail-meta-grid-gap-20261226-4");
 
 .site-boot {
@@ -18,7 +18,7 @@
   gap:12px;
   padding:24px;
   color:#30363d;
-  font:600 14px Manrope,sans-serif;
+  font:600 14px var(--na-font-family);
   text-align:center
 }
 .site-boot strong {
@@ -29,7 +29,7 @@
 .admin-boot p {
   margin:0;
   color:#7a8087;
-  font:500 14px 'DM Sans',sans-serif
+  font:500 14px var(--na-font-family)
 }
 .boot-spinner {
   display:block;

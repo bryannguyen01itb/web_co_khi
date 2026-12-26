@@ -35,7 +35,7 @@
   font-weight:700
 }
 .hero h1 {
-  font:800 clamp(38px,6vw,72px)/.98 Manrope;
+  font:800 clamp(38px,6vw,72px)/.98 var(--na-font-family);
   letter-spacing:-3px;
   margin:17px 0
 }
@@ -68,7 +68,7 @@
   margin-bottom:16px
 }
 .section-head h2 {
-  font:800 26px Manrope;
+  font:800 26px var(--na-font-family);
   letter-spacing:-1px;
   margin:0
 }
@@ -214,7 +214,7 @@
   position:relative
 }
 .mini-banner h3 {
-  font:800 25px Manrope;
+  font:800 25px var(--na-font-family);
   margin:0 0 5px
 }
 .mini-banner p {

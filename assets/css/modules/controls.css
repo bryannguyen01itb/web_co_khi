@@ -15,7 +15,7 @@
   border-radius:13px;
   background:#fff;
   color:var(--ink);
-  font:600 12px 'DM Sans',sans-serif;
+  font:600 12px var(--na-font-family);
   box-shadow:0 4px 14px #2a15390a;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%237441B8' stroke-width='1.6'/%3E%%3C/svg%3E");
   background-repeat:no-repeat;
@@ -28,7 +28,7 @@
   border-radius:12px;
   background:#d63d36;
   color:#fff;
-  font:700 12px 'DM Sans',sans-serif;
+  font:700 12px var(--na-font-family);
   cursor:pointer
 }
 .search-filters .search-apply:hover {

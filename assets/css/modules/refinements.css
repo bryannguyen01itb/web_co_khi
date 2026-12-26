@@ -278,7 +278,7 @@
   border-radius:18px
 }
 .about-content>h2 {
-  font:800 24px Manrope
+  font:800 24px var(--na-font-family)
 }
 .about-content section {
   padding:16px 0;
@@ -286,7 +286,7 @@
   scroll-margin-top:20px
 }
 .about-content h3 {
-  font:700 16px Manrope;
+  font:700 16px var(--na-font-family);
   margin:0 0 7px
 }
 .about-content p {

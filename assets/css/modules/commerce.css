@@ -27,7 +27,7 @@
   border-radius:20px;
   background:#535c66;
   color:#fff;
-  font:700 8px 'DM Sans',sans-serif
+  font:700 8px var(--na-font-family)
 }
 .bottom-nav .account-nav-icon {
   display:grid;
@@ -75,7 +75,7 @@
   object-fit:cover
 }
 .detail-price {
-  font:800 32px Manrope;
+  font:800 32px var(--na-font-family);
   color:#434b54;
   margin:15px 0
 }
@@ -144,7 +144,7 @@
   scroll-margin-top:90px
 }
 .product-detail-tabs h2 {
-  font:800 20px Manrope
+  font:800 20px var(--na-font-family)
 }
 .rich-description {
   line-height:1.7;
@@ -211,7 +211,7 @@
   align-items:center;
   justify-content:center;
   gap:8px;
-  font:700 12px 'DM Sans',sans-serif;
+  font:700 12px var(--na-font-family);
   text-decoration:none
 }
 .product-sticky-actions svg {
@@ -327,7 +327,7 @@ body[data-page="product"] .product-page {
   white-space:nowrap
 }
 .detail-info h1.detail-product-name {
-  font:700 24px/1.3 Manrope,sans-serif;
+  font:700 24px/1.3 var(--na-font-family);
   letter-spacing:-.4px;
   margin:10px 0 7px;
   color:#292e34
@@ -481,7 +481,7 @@ body[data-page="product"] .product-page {
   border-radius:11px;
   background:#fff;
   color:#343b42;
-  font:700 13px 'DM Sans',sans-serif;
+  font:700 13px var(--na-font-family);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -572,7 +572,7 @@ body[data-page="product"] .product-page {
   border-radius:16px
 }
 .cart-summary h2,.checkout-form h2 {
-  font:800 19px Manrope;
+  font:800 19px var(--na-font-family);
   margin:0 0 15px
 }
 .cart-summary p {
@@ -640,7 +640,7 @@ body[data-page="product"] .product-page {
   border-radius:10px;
   background:#fafbfc;
   color:#272c31;
-  font:14px 'DM Sans',sans-serif;
+  font:14px var(--na-font-family);
   outline:0
 }
 .checkout-form .field textarea {
@@ -674,7 +674,7 @@ body[data-page="product"] .product-page {
   border-radius:10px;
   background:#fff;
   color:#39414a;
-  font:500 13px 'DM Sans',sans-serif;
+  font:500 13px var(--na-font-family);
   text-align:left;
   cursor:pointer;
 }
@@ -710,7 +710,7 @@ body[data-page="product"] .product-page {
   border-radius:7px;
   background:transparent;
   color:#39414a;
-  font:500 12px 'DM Sans',sans-serif;
+  font:500 12px var(--na-font-family);
   text-align:left;
   cursor:pointer;
 }
@@ -806,7 +806,7 @@ body[data-page="product"] .product-page {
   border-radius:8px;
   background:transparent;
   color:#626a72;
-  font:700 11px 'DM Sans',sans-serif;
+  font:700 11px var(--na-font-family);
   white-space:nowrap
 }
 .product-detail-tabs .detail-tab.active {
@@ -913,7 +913,7 @@ body[data-page="product"] .product-page {
 }
 .quantity-sheet h2 {
   margin:5px 0 8px;
-  font:800 20px Manrope
+  font:800 20px var(--na-font-family)
 }
 .sheet-product-name {
   margin:0;
@@ -924,7 +924,7 @@ body[data-page="product"] .product-page {
 .sheet-price {
   margin-top:12px;
   color:#d9433d;
-  font:800 21px Manrope
+  font:800 21px var(--na-font-family)
 }
 .sheet-stepper {
   display:flex;
@@ -976,7 +976,7 @@ body[data-page="product"] .product-page {
 }
 .lookup-panel h2 {
   margin:0 0 8px;
-  font:800 21px Manrope
+  font:800 21px var(--na-font-family)
 }
 .lookup-panel>p {
   font-size:12px;
@@ -1409,7 +1409,7 @@ body[data-page="product"] .product-detail-tabs {
   display:none
 }
 .category-tile-copy strong {
-  font:700 15px/1.2 Manrope
+  font:700 15px/1.2 var(--na-font-family)
 }
 .category-tile-copy small {
   font-size:10px;
@@ -1444,7 +1444,7 @@ body[data-page="product"] .product-detail-tabs {
 }
 .order-card-head h3 {
   margin:4px 0 0;
-  font:800 16px Manrope;
+  font:800 16px var(--na-font-family);
   color:#273039
 }
 .order-status {
@@ -1535,7 +1535,7 @@ body[data-page="product"] .product-detail-tabs {
   color:#626a72
 }
 .order-total-row strong {
-  font:800 17px Manrope;
+  font:800 17px var(--na-font-family);
   color:#d63d36
 }
 .cancel-own-order {

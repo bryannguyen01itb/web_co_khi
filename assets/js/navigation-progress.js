@@ -1,5 +1,7 @@
 (() => {
   const stateKey = 'na-metal-route-progress';
+  const storefrontSnapshotKey = 'na-metal-storefront-navigation-snapshot';
+  const storefrontSnapshotAtKey = 'na-metal-storefront-navigation-snapshot-at';
   const css = document.createElement('style');
   css.textContent = `
     #na-metal-route-progress{position:fixed;top:0;left:0;width:100%;height:2px;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .18s ease}
@@ -15,11 +17,26 @@
   bar.innerHTML = '<span></span>';
   document.documentElement.append(bar);
 
+  try {
+    const snapshotAt = Number(sessionStorage.getItem(storefrontSnapshotAtKey));
+    const snapshot = sessionStorage.getItem(storefrontSnapshotKey);
+    if (document.body.dataset.page && sessionStorage.getItem(stateKey) === '1' && snapshot && Date.now() - snapshotAt < 120000) {
+      const layer = document.createElement('div');
+      layer.id = 'na-metal-transition-snapshot';
+      layer.style.cssText = `position:fixed;inset:0;z-index:2147483646;overflow:auto;pointer-events:none;background:${getComputedStyle(document.body).background};`;
+      layer.innerHTML = snapshot;
+      document.body.append(layer);
+    }
+  } catch {}
+
   let doneTimer;
   const start = () => document.documentElement.classList.add('na-metal-route-pending');
   const finish = () => {
     if (!document.documentElement.classList.contains('na-metal-route-pending')) return;
     sessionStorage.removeItem(stateKey);
+    sessionStorage.removeItem(storefrontSnapshotKey);
+    sessionStorage.removeItem(storefrontSnapshotAtKey);
+    document.getElementById('na-metal-transition-snapshot')?.remove();
     const line = bar.firstElementChild;
     line.style.animation = 'none';
     line.style.left = '0';
@@ -39,8 +56,23 @@
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
     try { sessionStorage.setItem(stateKey, '1'); } catch {}
+    if (document.body.dataset.page) {
+      try {
+        sessionStorage.setItem(storefrontSnapshotKey, document.body.innerHTML);
+        sessionStorage.setItem(storefrontSnapshotAtKey, String(Date.now()));
+      } catch {}
+    }
     start();
   }, true);
+
+  window.addEventListener('beforeunload', () => {
+    if (!document.body.dataset.page) return;
+    try {
+      sessionStorage.setItem(stateKey, '1');
+      sessionStorage.setItem(storefrontSnapshotKey, document.body.innerHTML);
+      sessionStorage.setItem(storefrontSnapshotAtKey, String(Date.now()));
+    } catch {}
+  });
 
   window.addEventListener('app:ready', finish);
   window.addEventListener('error', finish);

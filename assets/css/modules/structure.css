@@ -55,7 +55,7 @@
   object-fit:cover
 }
 .detail-info h1 {
-  font:800 42px/1.1 Manrope;
+  font:800 42px/1.1 var(--na-font-family);
   letter-spacing:-1.8px
 }
 .detail-info p {

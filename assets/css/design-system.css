@@ -28,8 +28,8 @@
   --ds-color-success: #36734a;
   --ds-color-success-surface: #edf3ee;
 
-  --ds-font-body: 'DM Sans', sans-serif;
-  --ds-font-heading: Manrope, 'DM Sans', sans-serif;
+  --ds-font-body: var(--na-font-family);
+  --ds-font-heading: var(--na-font-family);
   --ds-text-xs: clamp(.6875rem, .66rem + .12vw, .8125rem);
   --ds-text-sm: clamp(.75rem, .71rem + .16vw, .875rem);
   --ds-text-md: clamp(.875rem, .83rem + .2vw, 1rem);

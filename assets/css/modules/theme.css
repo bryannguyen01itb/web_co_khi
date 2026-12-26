@@ -71,7 +71,7 @@
   color:#525b65
 }
 .account-panel h2 {
-  font:800 24px Manrope;
+  font:800 24px var(--na-font-family);
   margin:20px 0 8px
 }
 .account-panel p {
