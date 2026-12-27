@@ -1875,6 +1875,44 @@ body[data-page="product"] .detail-favorite { display: none !important; }
   body[data-page="product"] .detail-related .product-card { min-width: 0; }
 }
 
+@media (max-width: 760px) {
+  body[data-page] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]),
+  body[data-page] select,
+  body[data-page] textarea {
+    font-size: 16px !important;
+  }
+}
+
+body[data-page] > footer.footer .footer-socials a svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body[data-page] .bottom-nav .home-nav-icon svg,
+body[data-page] .bottom-nav .categories-nav-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body[data-page] .mobile-filter-trigger svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
 /* Product detail review cards follow the supplied review UI. */
 body[data-page="product"] #reviews .review-list {
   display: grid !important;

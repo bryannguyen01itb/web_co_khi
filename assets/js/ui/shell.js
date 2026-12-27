@@ -118,8 +118,8 @@ export function renderFooter(settings) {
     </div>
     <div class="footer-bottom wrap"><span>© 2026 ${storeName} · Kim khí và dụng cụ</span><div class="footer-socials">
       ${zaloUrl ? `<a href="${escapeHTML(zaloUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Liên hệ qua Zalo">Zalo</a>` : ''}
-      ${phone ? `<a href="tel:${escapeHTML(phone)}" aria-label="Gọi NA METAL">☎</a>` : ''}
-      ${email ? `<a href="mailto:${escapeHTML(email)}" aria-label="Gửi email cho NA METAL">✉</a>` : ''}
+      ${phone ? `<a href="tel:${escapeHTML(phone)}" aria-label="Gọi NA METAL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.8 9.1 3a1.5 1.5 0 0 1 1.8.8l1.2 2.8a1.5 1.5 0 0 1-.3 1.7L10.3 10a14 14 0 0 0 3.7 3.7l1.7-1.5a1.5 1.5 0 0 1 1.7-.3l2.8 1.2a1.5 1.5 0 0 1 .8 1.8l-.8 2.5a2 2 0 0 1-2 1.4A15.2 15.2 0 0 1 5.2 5.8a2 2 0 0 1 1.4-2Z"/></svg></a>` : ''}
+      ${email ? `<a href="mailto:${escapeHTML(email)}" aria-label="Gửi email cho NA METAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></a>` : ''}
     </div></div>
   </footer>`;
 }
@@ -142,8 +142,8 @@ function phoneIcon() {
 
 function renderBottomNav(cartCount) {
   return `<nav class="bottom-nav" aria-label="Điều hướng cửa hàng">
-    <a href="index.html"><b>⌂</b>Trang chủ</a>
-    <a href="categories.html"><b>▦</b>Danh mục</a>
+    <a href="index.html"><b class="home-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></b>Trang chủ</a>
+    <a href="categories.html"><b class="categories-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></b>Danh mục</a>
     <a href="favorites.html"><b class="favorite-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z" /></svg></b>Yêu thích</a>
     <a href="cart.html"><span class="nav-icon">${cartIcon}<i>${cartCount}</i></span>Giỏ hàng</a>
     <a href="account.html"><b class="account-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg></b>Tài khoản</a>
@@ -172,7 +172,7 @@ export function renderPublicShell({ page, body, settings, categories, cartCount,
         <div class="collection-layout">
           <div id="collection-filter-root"></div>
           <section class="collection-results">
-            <header class="collection-heading"><div><h1 class="collection-title">${escapeHTML(listingTitle)}</h1><p class="collection-result-count"></p></div><div class="collection-heading-actions"><button class="mobile-filter-trigger" type="button" data-collection-filter-toggle><span aria-hidden="true">☷</span> Bộ lọc</button><label for="collection-sort">Sắp xếp theo</label><select id="collection-sort" name="sort" form="collection-filter-form"><option value="featured">Phổ biến nhất</option><option value="new">Mới nhất</option><option value="price-low">Giá tăng dần</option><option value="price-high">Giá giảm dần</option></select></div></header>
+            <header class="collection-heading"><div><h1 class="collection-title">${escapeHTML(listingTitle)}</h1><p class="collection-result-count"></p></div><div class="collection-heading-actions"><button class="mobile-filter-trigger" type="button" data-collection-filter-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg> Bộ lọc</button><label for="collection-sort">Sắp xếp theo</label><select id="collection-sort" name="sort" form="collection-filter-form"><option value="featured">Phổ biến nhất</option><option value="new">Mới nhất</option><option value="price-low">Giá tăng dần</option><option value="price-high">Giá giảm dần</option></select></div></header>
             <div id="content"></div>
           </section>
         </div>

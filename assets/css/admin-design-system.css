@@ -365,3 +365,11 @@ body[data-admin="brands"] .brands-table .admin-table-edit {
 .login h1 { margin:0 0 8px; text-align:center; font-size:26px; }
 .login > p:not(.login-live-feedback) { margin:0 0 20px; text-align:center; font-size:14px; }
 .login-live-feedback { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+@media (max-width: 760px) {
+  body[data-admin] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]),
+  body[data-admin] select,
+  body[data-admin] textarea {
+    font-size: 16px !important;
+  }
+}
