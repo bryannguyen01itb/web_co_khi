@@ -1438,7 +1438,6 @@ body[data-page="home"] .home-page-frame > main > .home-product-sections > .secti
 }
 
 /* Keep desktop header labels readable and consistent. */
-.site-header .desktop-category-toggle,
 .site-header .searchbar input,
 .site-header .searchbar input::placeholder,
 .site-header .headnav,
@@ -1447,18 +1446,6 @@ body[data-page="home"] .home-page-frame > main > .home-product-sections > .secti
 }
 body[data-page="home"] .category-rail .cat-chip {
   font-size:14px!important;
-}
-.desktop-category-panel a {
-  font-size:14px!important;
-}
-.desktop-category-panel:not([hidden]) {
-  padding-right:11px;
-  padding-left:11px;
-}
-.desktop-category-panel .desktop-category-label {
-  flex:0 1 auto;
-  min-width:0;
-  max-width:calc(100% - 16px);
 }
 .product-card .prod-title {
   display:block!important;

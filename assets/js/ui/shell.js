@@ -27,27 +27,39 @@ const cartIcon = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <circle cx="18" cy="20" r="1" />
 </svg>`;
 
-function renderHeader({ cartCount, searchTerm, categories = [] }) {
+function renderHeader({ cartCount, searchTerm }) {
   return `<div class="announcement">${escapeHTML(searchTerm.announcement)}</div>
     <header class="site-header">
       <div class="header-in wrap">
+        <button class="mobile-menu-button" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="Mở menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <a class="logo" href="index.html" aria-label="NA METAL — Trang chủ"><img src="assets/images/na-metal-logo.png?v=na-metal-square-logo-20261227-1" alt=""><span>NA METAL</span></a>
-        <div class="desktop-category-menu">
-          <button class="desktop-category-toggle" type="button" data-category-menu-toggle aria-expanded="false" aria-controls="desktop-category-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Danh mục</span><svg class="category-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>
-          <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.slice(0,10).map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}"><span class="desktop-category-label">${escapeHTML(category.name)}</span><span aria-hidden="true">›</span></a>`).join('')}${categories.length>10?'<a class="desktop-category-more" href="categories.html">Xem thêm<span aria-hidden="true">›</span></a>':''}</div>
-        </div>
+        <nav class="headnav" aria-label="Điều hướng chính">
+          <a href="flash-sale.html">Khuyến mãi</a>
+          <a href="section.html?type=new&amp;title=H%C3%A0ng%20m%E1%BB%9Bi%20v%E1%BB%81">Hàng mới về</a>
+          <a href="search.html">Thương hiệu</a>
+        </nav>
         <form class="searchbar" action="search.html">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
-          <input name="q" placeholder="Tìm món đồ bạn đang mê..." value="${escapeHTML(searchTerm.query)}">
+          <input name="q" placeholder="Tìm kiếm sản phẩm..." value="${escapeHTML(searchTerm.query)}">
         </form>
-        <nav class="headnav" aria-label="Điều hướng chính">
-          <a href="index.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg><span>Trang chủ</span></a>
-          <a href="favorites.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z" /></svg><span>Yêu thích</span></a>
-          <a href="cart.html"><span class="desktop-cart-icon">${cartIcon}<small class="desktop-cart-count">${cartCount}</small></span><span>Giỏ hàng</span></a>
-          <a href="account.html"><svg class="nav-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg><span>Tài khoản</span></a>
-        </nav>
+        <button class="mobile-search-toggle" type="button" data-mobile-search-toggle aria-label="Mở tìm kiếm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg></button>
+        <div class="header-actions" aria-label="Tài khoản và giỏ hàng">
+          <a class="circle-btn header-favorites" href="favorites.html" aria-label="Sản phẩm yêu thích" title="Yêu thích"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z"/></svg></a>
+          <a class="circle-btn header-account" href="account.html" aria-label="Tài khoản" title="Tài khoản"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
+          <a class="circle-btn header-cart" href="cart.html" aria-label="Giỏ hàng" title="Giỏ hàng"><span class="desktop-cart-icon">${cartIcon}<small class="desktop-cart-count">${cartCount}</small></span></a>
+        </div>
       </div>
     </header>`;
+}
+
+function renderMobileMenu() {
+  return `<div class="mobile-menu-backdrop" data-mobile-menu-close hidden></div>
+    <nav class="mobile-menu-panel" aria-label="Điều hướng cửa hàng" hidden>
+      <a href="index.html">Trang chủ</a><a href="flash-sale.html">Khuyến mãi</a>
+      <a href="section.html?type=new&amp;title=H%C3%A0ng%20m%E1%BB%9Bi%20v%E1%BB%81">Hàng mới về</a>
+      <a href="search.html">Thương hiệu</a><a href="favorites.html">Yêu thích</a>
+      <a href="cart.html">Giỏ hàng</a><a href="account.html">Tài khoản</a>
+    </nav>`;
 }
 
 function renderCategoryRail(categories) {
@@ -62,39 +74,53 @@ function renderCategoryRail(categories) {
 export function renderFooter(settings) {
   const rawMapUrl = String(settings.mapUrl || '').trim();
   let mapUrl = '';
-  let mapIsShareLink = false;
-  try { const parsed = new URL(rawMapUrl); mapIsShareLink = parsed.protocol === 'https:' && parsed.hostname === 'maps.app.goo.gl' && parsed.pathname.length > 1; if (mapIsShareLink || (parsed.protocol === 'https:' && ['www.google.com', 'maps.google.com'].includes(parsed.hostname) && parsed.pathname.startsWith('/maps'))) mapUrl = parsed.href; } catch {}
+  try { const parsed = new URL(rawMapUrl); const isShareLink = parsed.protocol === 'https:' && parsed.hostname === 'maps.app.goo.gl' && parsed.pathname.length > 1; const isMapsPage = parsed.protocol === 'https:' && ['www.google.com', 'maps.google.com'].includes(parsed.hostname) && parsed.pathname.startsWith('/maps'); if (isShareLink || isMapsPage) mapUrl = parsed.href; } catch {}
   const storeName = escapeHTML(settings.storeName || 'NA METAL');
   const rawAddress = String(settings.address || 'Thượng Hồng, Hải Phòng');
   const address = escapeHTML(rawAddress);
-  const sharedMapId = mapIsShareLink ? new URL(mapUrl).pathname.slice(1) : '';
-  const knownSharedMapEmbeds = { '1YvyLix232TkuEf99': 'https://www.google.com/maps?q=20.8561117,106.2035378&z=16&output=embed' };
-  const mapEmbedUrl = mapIsShareLink ? (knownSharedMapEmbeds[sharedMapId] || `https://www.google.com/maps?q=${encodeURIComponent(rawAddress)}&output=embed`) : mapUrl;
   const hotline = String(settings.hotline || '').trim();
   const phone = hotline.replace(/[^0-9+]/g, '');
   const email = String(settings.email || '').trim();
+  const zaloUrl = normalizeZaloUrl(settings.zaloUrl);
   return `<footer class="footer">
+    <section class="footer-newsletter wrap">
+      <h2>CẬP NHẬT<br>ƯU ĐÃI<span class="footer-newsletter-mobile-break"><br></span> MỚI NHẤT</h2>
+      <form class="footer-newsletter-form" id="footer-newsletter-form">
+        <label class="sr-only" for="footer-newsletter-email">Email nhận tin</label>
+        <label class="footer-email-field" for="footer-newsletter-email">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m4 7 8 6 8-6"/></svg>
+          <input id="footer-newsletter-email" name="email" type="email" autocomplete="email" placeholder="Nhập email của bạn" required>
+        </label>
+        <button type="submit">Đăng ký nhận tin</button>
+      </form>
+    </section>
     <div class="wrap footer-grid">
-      <section class="footer-contact">
-        <h2>THÔNG TIN LIÊN HỆ</h2>
-        <h3>${storeName}</h3>
-        <p><span class="footer-contact-icon">⌂</span><span class="footer-value">Địa chỉ: ${address}</span></p>
-        ${hotline ? `<p><span class="footer-contact-icon">☎</span><span class="footer-value">Hotline: <a href="tel:${escapeHTML(phone)}">${escapeHTML(hotline)}</a></span></p>` : ''}
-        ${email ? `<p><span class="footer-contact-icon">✉</span><span class="footer-value">Email: <a href="mailto:${escapeHTML(email)}">${escapeHTML(email)}</a></span></p>` : ''}
+      <section class="footer-brand">
+        <a class="footer-brand-name" href="index.html">${storeName}</a>
+        <p>Dụng cụ và thiết bị kim khí phục vụ công việc mỗi ngày.</p>
+        <div class="footer-payment-badges"><span>COD</span><span>VISA</span><span>CHUYỂN KHOẢN</span></div>
       </section>
-      <section class="footer-links">
-        <h2>CHÍNH SÁCH</h2>
-        <a href="about.html#returns">› Đổi trả hàng</a>
-        <a href="about.html#wholesale">› Đặt hàng buôn</a>
-        <a href="about.html#wholesale-policy">› Chính sách bán buôn</a>
-        <a href="about.html#feedback">› Đóng góp ý kiến</a>
+      <section class="footer-links"><h2>MUA SẮM</h2>
+        <a href="categories.html">Danh mục sản phẩm</a><a href="flash-sale.html">Khuyến mãi</a><a href="favorites.html">Sản phẩm yêu thích</a><a href="cart.html">Giỏ hàng</a>
       </section>
-      <section class="footer-location">
-        <h2>VỊ TRÍ CỬA HÀNG</h2>
-        ${mapUrl ? `<iframe src="${escapeHTML(mapEmbedUrl)}" title="Bản đồ vị trí ${storeName}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>${mapIsShareLink ? `<a class="footer-map-open" href="${escapeHTML(mapUrl)}" target="_blank" rel="noopener noreferrer">Mở vị trí chính xác trên Google Maps ↗</a>` : ''}` : `<div class="footer-map-empty">Thêm link Google Maps trong Admin → Thông tin shop.</div>`}
+      <section class="footer-links"><h2>HỖ TRỢ</h2>
+        <a href="about.html#ordering">Cách đặt hàng</a><a href="about.html#shipping">Vận chuyển</a><a href="about.html#returns">Đổi trả hàng</a><a href="about.html#feedback">Liên hệ hỗ trợ</a>
+        ${phone ? `<a href="tel:${escapeHTML(phone)}">Hotline: ${escapeHTML(hotline)}</a>` : ''}
+        ${email ? `<a href="mailto:${escapeHTML(email)}">${escapeHTML(email)}</a>` : ''}
+      </section>
+      <section class="footer-links"><h2>ĐƠN HÀNG</h2>
+        <a href="order-lookup.html">Tra cứu đơn hàng</a><a href="account.html">Tài khoản</a><a href="checkout.html">Thanh toán</a><a href="about.html#payment">Phương thức thanh toán</a>
+      </section>
+      <section class="footer-links"><h2>THÔNG TIN</h2>
+        <a href="about.html">Về NA METAL</a><a href="about.html#warranty">Bảo hành</a><a href="about.html#wholesale">Đặt hàng buôn</a><a href="about.html#wholesale-policy">Chính sách bán buôn</a>
+        ${mapUrl ? `<a href="${escapeHTML(mapUrl)}" target="_blank" rel="noopener noreferrer">${address}</a>` : `<span class="footer-address">${address}</span>`}
       </section>
     </div>
-    <div class="footer-bottom">© 2026 ${storeName} · Kim khí và dụng cụ</div>
+    <div class="footer-bottom wrap"><span>© 2026 ${storeName} · Kim khí và dụng cụ</span><div class="footer-socials">
+      ${zaloUrl ? `<a href="${escapeHTML(zaloUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Liên hệ qua Zalo">Zalo</a>` : ''}
+      ${phone ? `<a href="tel:${escapeHTML(phone)}" aria-label="Gọi NA METAL">☎</a>` : ''}
+      ${email ? `<a href="mailto:${escapeHTML(email)}" aria-label="Gửi email cho NA METAL">✉</a>` : ''}
+    </div></div>
   </footer>`;
 }
 
@@ -126,16 +152,41 @@ function renderBottomNav(cartCount) {
 
 export function renderPublicShell({ page, body, settings, categories, cartCount, query = '' }) {
   const titles = {
+    categories: 'Danh mục sản phẩm',
     favorites: 'Yêu thích', search: 'Kết quả tìm kiếm', cart: 'Giỏ hàng',
     checkout: 'Thông tin đặt hàng', 'order-lookup': 'Tra cứu đơn hàng',
     about: 'Thông tin cửa hàng', account: 'Tài khoản', 'flash-sale': 'Flash Sale'
   };
+  const listingPages = ['category', 'search', 'favorites', 'flash-sale', 'section'];
+  const routeParams = new URLSearchParams(location.search);
+  const listingTitle = page === 'search' ? 'Kết quả tìm kiếm'
+    : page === 'favorites' ? 'Sản phẩm yêu thích'
+    : page === 'flash-sale' ? 'Khuyến mãi'
+    : page === 'section' ? routeParams.get('title') || 'Sản phẩm'
+    : 'Danh mục sản phẩm';
   const main = body || (page === 'product'
     ? `<main class="wrap product-page"><div id="content"></div></main>`
-    : `<main class="wrap"><div class="page-title"><div class="page-title-row"><a class="page-back" href="index.html" data-back-navigation aria-label="Quay lại" title="Quay lại"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg></a><h1>${titles[page] || 'Danh mục sản phẩm'}</h1></div><p>Chọn sản phẩm kim khí phù hợp nhu cầu của bạn.</p></div><div id="content"></div></main>`);
+    : listingPages.includes(page)
+    ? `<main class="wrap collection-page">
+        <div class="collection-breadcrumb"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><span>${escapeHTML(listingTitle)}</span></div>
+        <div class="collection-layout">
+          <div id="collection-filter-root"></div>
+          <section class="collection-results">
+            <header class="collection-heading"><div><h1 class="collection-title">${escapeHTML(listingTitle)}</h1><p class="collection-result-count"></p></div><div class="collection-heading-actions"><button class="mobile-filter-trigger" type="button" data-collection-filter-toggle><span aria-hidden="true">☷</span> Bộ lọc</button><label for="collection-sort">Sắp xếp theo</label><select id="collection-sort" name="sort" form="collection-filter-form"><option value="featured">Phổ biến nhất</option><option value="new">Mới nhất</option><option value="price-low">Giá tăng dần</option><option value="price-high">Giá giảm dần</option></select></div></header>
+            <div id="content"></div>
+          </section>
+        </div>
+      </main>`
+    : `<main class="wrap ${page === 'cart' ? 'cart-page' : ''}">
+        ${page === 'cart' ? '<nav class="page-breadcrumb"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><span>Giỏ hàng</span></nav>' : ''}
+        <div class="page-title ${page === 'cart' ? 'cart-page-title' : ''}">
+          ${page === 'cart'
+            ? '<h1>Giỏ hàng</h1>'
+            : `<nav class="page-breadcrumb"><a href="index.html">Trang chủ</a><span aria-hidden="true">›</span><span>${titles[page] || 'Thông tin cửa hàng'}</span></nav><h1>${titles[page] || 'Thông tin cửa hàng'}</h1>`}
+        </div><div id="content"></div></main>`);
   const announcement = [settings.announcement || 'Kim khí chính hãng', settings.hotline ? `Hotline: ${settings.hotline}` : ''].filter(Boolean).join(' · ');
-  return `${renderHeader({ cartCount, searchTerm: { announcement, query }, categories })}
-    <div class="desktop-category-backdrop" data-category-menu-backdrop hidden></div>
+  return `${renderHeader({ cartCount, searchTerm: { announcement, query } })}
+    ${renderMobileMenu()}
     ${page === 'home' ? '<div class="home-page-frame">' : ''}
     ${page === 'home' ? renderCategoryRail(categories) : ''}
     ${main}
