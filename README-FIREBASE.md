@@ -1,27 +1,31 @@
-# Kết nối Firebase và Cloudinary
+# Cấu hình Firebase và Cloudinary
 
-Đã thêm Firebase Auth, Firestore và upload ảnh sản phẩm lên Cloudinary vào giao diện hiện tại.
+Website dùng Firebase Authentication và Cloud Firestore cho tài khoản admin, catalog, đơn hàng và dữ liệu cửa hàng. Cloudinary lưu ảnh sản phẩm và banner; trình duyệt chỉ giữ URL ảnh trong Firestore.
 
-## Bật quyền Firestore
+## Firebase Authentication
 
-Trong Firebase Console → Firestore Database → Rules, thay nội dung bằng `firestore.rules` ở thư mục dự án rồi nhấn **Publish**. Quy tắc này cho khách đọc sản phẩm đã xuất bản và thông tin shop; chỉ tài khoản `navu9971@gmail.com` được sửa catalog và xem/quản lý đơn hàng.
+1. Bật phương thức **Email/Password** trong Firebase Console → Authentication → Sign-in method.
+2. Tạo tài khoản email cho chủ cửa hàng trong Authentication → Users.
+3. Nếu dùng Firebase project mới, cập nhật `firebaseConfig` trong `assets/js/firebase.js` và project mặc định trong `.firebaserc`. Email admin phải khớp với `ADMIN_EMAIL` trong `assets/js/firebase.js`, `firestore.rules` và allowlist trong `cloudflare/worker.js`.
+4. Thêm domain production vào Authentication → Settings → Authorized domains.
+5. Người dùng có thể đặt lại mật khẩu qua liên kết **Quên mật khẩu?** ở `/admin/login.html`.
 
-## Admin và dữ liệu ban đầu
+## Firestore
 
-1. Firebase Console → Authentication → Users: tạo hoặc xác nhận tài khoản `navu9971@gmail.com`.
-2. Mở trang admin, đăng nhập bằng chính tài khoản đó. Catalog và cấu hình được đọc từ Firestore; website không tự tạo dữ liệu mẫu và không chép dữ liệu local cũ lên cloud.
-3. Khi lưu sản phẩm mới, ảnh tải trực tiếp bằng preset unsigned `kimkhi_products`; Firestore chỉ nhận URL ảnh.
+Trong Firebase Console → Firestore Database → Rules, publish nội dung `firestore.rules`. Rules cho phép khách đọc sản phẩm đã xuất bản và dữ liệu công khai; chỉ admin được quản lý catalog và dữ liệu đơn hàng theo các điều kiện trong file.
 
-Khi lần đầu mở website sau bản cập nhật, các key dữ liệu cũ `shopora_store_v2:*` trong localStorage sẽ bị xóa. Riêng giỏ hàng và yêu thích bắt đầu lưu local lại để giữ tính năng hiện tại.
+Website không khởi tạo catalog mẫu trên cloud và không tự chuyển dữ liệu LocalStorage cũ lên Firestore. Đăng nhập admin rồi nhập dữ liệu cửa hàng trên giao diện quản trị.
 
-Dữ liệu catalog đọc từ Firestore được cache trong IndexedDB tối đa 5 phút. Các trang điều hướng lại trong thời gian này dùng cache và bỏ các lượt đọc Firestore lặp lại; thay đổi do admin lưu trên cùng trình duyệt cập nhật cache ngay. Orders cũng được cache tối đa 5 phút trong hồ sơ admin và xóa cache đó khi đăng xuất. Service worker cache tối đa 300 ảnh Cloudinary gần truy cập để lần xem sau giảm tải lại ảnh.
+## Cloudinary upload
 
-Trong Admin → Thông tin shop có nút **Xóa dữ liệu cửa hàng**. Nút này xóa các collection Firestore mà shop đang dùng (`products`, `siteData`, `productReviews`, `orders`) và toàn bộ ảnh trong asset folder Cloudinary `products`. Tài khoản Firebase Auth admin được giữ để đăng nhập lại.
+Trong `assets/js/firebase.js`, `CLOUDINARY_CLOUD_NAME` và `CLOUDINARY_UPLOAD_PRESET` là giá trị công khai dùng cho upload unsigned. Tạo preset `kimkhi_products` trong Cloudinary và đặt asset folder là `products`. Không đưa API secret vào website.
 
-## Sửa/xóa ảnh Cloudinary
+Admin tải ảnh sản phẩm và banner lên Cloudinary. Banner được chỉnh tại Admin → Hiển thị trang chủ; thay ảnh banner sẽ lưu URL mới vào Firestore rồi yêu cầu Worker dọn ảnh Cloudinary cũ.
 
-Việc xóa ảnh cũ và ảnh của sản phẩm bị xóa được thực hiện qua Cloudflare Worker trong `cloudflare/`. Worker kiểm tra Firebase ID token của admin rồi gọi Cloudinary Admin API; API secret chỉ nằm trong Cloudflare. Cách này không cần Firebase Cloud Functions hoặc Firebase Blaze. Nếu Worker chưa được deploy/cấu hình, ảnh cần xóa được giữ trong hàng chờ local của admin.
+## Cache và dữ liệu cục bộ
 
-Làm theo [cloudflare/README.md](cloudflare/README.md) để deploy Worker, đặt secrets và điền endpoint vào `CLOUDINARY_CLEANUP_ENDPOINT` trong `assets/js/firebase.js`. Preset unsigned `kimkhi_products` cần giữ asset folder là `products` để nút xóa toàn bộ ảnh sản phẩm biết đúng thư mục.
+Catalog Firestore được cache trong IndexedDB tối đa 5 phút. Service worker cache ảnh Cloudinary thường dùng. Giỏ hàng và yêu thích lưu trong LocalStorage của từng trình duyệt và không đồng bộ giữa thiết bị.
 
-Firebase web config và preset name nằm trong mã trình duyệt, đây là cấu hình công khai. Không thêm Cloudinary API secret vào website.
+## Dọn ảnh Cloudinary
+
+Việc xóa ảnh thay thế hoặc ảnh của sản phẩm bị xóa đi qua Cloudflare Worker để API secret không rời Cloudflare. Cấu hình Worker theo [`cloudflare/README.md`](cloudflare/README.md), sau đó đặt `CLOUDINARY_CLEANUP_ENDPOINT` trong `assets/js/firebase.js` thành endpoint đã deploy. Khi Worker chưa sẵn sàng, yêu cầu xóa được giữ trong hàng chờ local admin và thử lại khi trang admin được mở.

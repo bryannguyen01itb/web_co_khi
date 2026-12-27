@@ -73,21 +73,6 @@ export async function writePersistentStoreCache(data, admin = false) {
   db.close();
 }
 
-export async function clearPersistentStoreCache() {
-  sessionStorage.removeItem(SESSION_CACHE_KEY);
-  const db = await openCacheDb();
-  if (!db) return;
-  await new Promise(resolve => {
-    const transaction = db.transaction(CACHE_STORE, 'readwrite');
-    transaction.objectStore(CACHE_STORE).clear();
-    transaction.oncomplete = resolve;
-    transaction.onerror = resolve;
-    transaction.onabort = resolve;
-  });
-  db.close();
-  values.clear();
-}
-
 export function clearLegacyBrowserData() {
   const resetKey = 'shopora_local_data_reset_v1';
   if (localStorage.getItem(resetKey) === 'done') return;
@@ -97,18 +82,4 @@ export function clearLegacyBrowserData() {
     if (key?.startsWith('shopora_store_v2:') && !keep.has(key)) localStorage.removeItem(key);
   }
   localStorage.setItem(resetKey, 'done');
-}
-
-export async function clearLocalShopData() {
-  const keep = new Set(['shopora_store_v2:cloudinaryCleanupQueue']);
-  for (let index = localStorage.length - 1; index >= 0; index--) {
-    const key = localStorage.key(index);
-    if (key?.startsWith('shopora_store_v2:') && !keep.has(key)) localStorage.removeItem(key);
-  }
-  localStorage.setItem('shopora_local_data_reset_v1', 'done');
-  for (let index = sessionStorage.length - 1; index >= 0; index--) {
-    const key = sessionStorage.key(index);
-    if (key?.startsWith('na-metal-admin-ui:') || key === 'na-metal-admin-last-ui') sessionStorage.removeItem(key);
-  }
-  await clearPersistentStoreCache();
 }

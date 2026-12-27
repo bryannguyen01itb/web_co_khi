@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { cacheGet, cacheSet, clearLegacyBrowserData, clearLocalShopData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
+import { cacheGet, cacheSet, clearLegacyBrowserData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCXjmbAsHgKWU9yo-3K5Cm9tAH9Vxhm400',
@@ -304,31 +304,6 @@ export async function hydrateStore({ admin = false, includeOrders = false, force
     window.dispatchEvent(new CustomEvent('cloud-load-error', { detail: { error } }));
     return false;
   } finally { loadingRemote = false; }
-}
-
-export async function clearShopContent() {
-  if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) throw new Error('Cần đăng nhập admin để xóa dữ liệu cửa hàng.');
-  await flushCloudWrites();
-  const snapshots = await Promise.all([
-    getDocs(collection(db, 'products')),
-    getDocs(collection(db, 'siteData')),
-    getDocs(collection(db, 'productReviews')),
-    getDocs(collection(db, 'orders')),
-    getDocs(collection(db, 'orderLookups')),
-    getDocs(collection(db, 'monthlyReports'))
-  ]);
-  const references = snapshots.flatMap(snapshot => snapshot.docs.map(item => item.ref));
-  for (let start = 0; start < references.length; start += 400) {
-    const batch = writeBatch(db);
-    references.slice(start, start + 400).forEach(reference => batch.delete(reference));
-    await batch.commit();
-  }
-  for (const key of ['products', 'categories', 'brands', 'banners', 'homepage', 'collections', 'settings', 'productReviews', 'orders', 'monthlyReports']) cacheSet(key, []);
-  cacheSet('brandMetadata', {});
-  cacheSet('settings', {});
-  knownProducts.clear();
-  await clearLocalShopData();
-  return references.length;
 }
 
 export async function uploadDescriptionImages(html, prefix = 'product') {
