@@ -31,7 +31,7 @@ function renderHeader({ cartCount, searchTerm, categories = [] }) {
   return `<div class="announcement">${escapeHTML(searchTerm.announcement)}</div>
     <header class="site-header">
       <div class="header-in wrap">
-        <a class="logo" href="index.html">NA METAL<b>.</b></a>
+        <a class="logo" href="index.html" aria-label="NA METAL — Trang chủ"><img src="assets/images/na-metal-logo.png?v=na-metal-square-logo-20261227-1" alt=""><span>NA METAL</span></a>
         <div class="desktop-category-menu">
           <button class="desktop-category-toggle" type="button" data-category-menu-toggle aria-expanded="false" aria-controls="desktop-category-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Danh mục</span><svg class="category-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>
           <div class="desktop-category-panel" id="desktop-category-panel" hidden>${categories.slice(0,10).map(category => `<a href="category.html?id=${encodeURIComponent(category.id)}"><span class="desktop-category-label">${escapeHTML(category.name)}</span><span aria-hidden="true">›</span></a>`).join('')}${categories.length>10?'<a class="desktop-category-more" href="categories.html">Xem thêm<span aria-hidden="true">›</span></a>':''}</div>

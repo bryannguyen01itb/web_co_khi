@@ -4182,3 +4182,43 @@ html.admin-product-form-modal #form>p { display:none!important; }
   .taxonomy-toolbar #taxonomy-add { margin-left:0; }
   .taxonomy-toolbar #taxonomy-bulk-delete { margin-left:auto; }
 }
+
+
+.admin-orders-toolbar.synced-list-toolbar { flex-wrap:wrap; }
+.orders-export-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:0 0 auto; min-height:36px; margin-left:auto; padding:0 12px; border:1px solid #168348; border-radius:8px; background:#168348; color:#fff; font-weight:700; white-space:nowrap; }
+.orders-export-button:hover { border-color:#116b3a; background:#116b3a; color:#fff; }
+.orders-export-button svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+@media(max-width:760px) { .orders-export-button { margin-left:auto; } }
+
+/* Keep created and updated timestamps at the same size. */
+.products-table td:nth-child(8),
+.products-table td:nth-child(9) { font-size:12px!important; }
+
+/* On mobile, keep full admin tables and scroll them horizontally like taxonomies. */
+@media(max-width:760px) {
+  body[data-admin="products"] .product-admin-list .admin-table-wrap,
+  body[data-admin="sales"] .sale-management-list .admin-table-wrap,
+  body[data-admin="orders"] .admin-order-list .admin-table-wrap {
+    overflow-x:auto!important;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .products-table {
+    width:1200px!important;
+    min-width:1200px!important;
+    table-layout:auto!important;
+  }
+  .products-table th,.products-table td { display:table-cell!important; }
+  .sales-table {
+    width:1180px!important;
+    min-width:1180px!important;
+    table-layout:auto!important;
+  }
+  .sales-table th,.sales-table td { display:table-cell!important; }
+  .orders-table {
+    width:1320px!important;
+    min-width:1320px!important;
+    table-layout:auto!important;
+  }
+  .orders-table th,.orders-table td { display:table-cell!important; }
+}

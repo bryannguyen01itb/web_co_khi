@@ -9,7 +9,7 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
   const sourceName = source => ({ website: 'Web', tiktok: 'TikTok', messenger: 'Messenger', admin: 'Admin' }[source] || source || 'Web');
   const productNameForItem = item => item.productName || item.name || item.product?.name || item.title || 'Tên sản phẩm chưa được lưu trong đơn';
 
-  view.innerHTML = `<div class="admin-orders-toolbar synced-list-toolbar"><input id="order-search" type="search" placeholder="Tìm mã đơn, tên hoặc số điện thoại"><select id="order-filter"><option value="">Mọi trạng thái</option><option value="pending">Chờ xác nhận</option><option value="confirmed">Đã xác nhận</option><option value="shipping">Đang giao</option><option value="completed">Hoàn tất</option><option value="cancelled">Đã hủy</option></select><span id="order-count"></span><span id="selected-order-count">0 đã chọn</span><select id="orders-page-size" aria-label="Số đơn mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></select><button type="button" class="btn gray" id="orders-clear-filters">Xóa tất cả lọc</button></div><div id="admin-order-list" class="admin-order-list"></div><div class="products-table-footer"><span id="orders-page-summary"></span><div id="order-pagination" class="inline-pagination products-pagination"></div></div>`;
+  view.innerHTML = `<div class="admin-orders-toolbar synced-list-toolbar"><input id="order-search" type="search" placeholder="Tìm mã đơn, tên hoặc số điện thoại"><select id="order-filter"><option value="">Mọi trạng thái</option><option value="pending">Chờ xác nhận</option><option value="confirmed">Đã xác nhận</option><option value="shipping">Đang giao</option><option value="completed">Hoàn tất</option><option value="cancelled">Đã hủy</option></select><span id="order-count"></span><span id="selected-order-count">0 đã chọn</span><select id="orders-page-size" aria-label="Số đơn mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></select><button type="button" class="btn gray" id="orders-clear-filters">Xóa tất cả lọc</button><button type="button" class="btn orders-export-button" id="orders-export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z"/><path d="M14 3.5v5h5M8 12l6 6m0-6-6 6"/></svg><span>Xuất Excel</span></button></div><div id="admin-order-list" class="admin-order-list"></div><div class="products-table-footer"><span id="orders-page-summary"></span><div id="order-pagination" class="inline-pagination products-pagination"></div></div>`;
   const $ = selector => view.querySelector(selector);
 
   const draw = () => {
@@ -104,6 +104,7 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
     };
   };
 
+  $('#orders-export').onclick = () => adminNotice('Tính năng xuất Excel đang được phát triển.', 'Đang phát triển');
   $('#order-search').oninput = () => { currentPage = 1; draw(); };
   $('#order-filter').onchange = () => { currentPage = 1; draw(); };
   $('#orders-page-size').onchange = () => { pageSize = Number($('#orders-page-size').value); currentPage = 1; draw(); };

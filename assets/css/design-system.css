@@ -469,3 +469,7 @@ body[data-page="home"] .mini-banner p {
     animation-iteration-count: 1 !important;
   }
 }
+
+body[data-page="home"] .hero h1 {
+  line-height:1.1;
+}

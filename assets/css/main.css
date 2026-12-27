@@ -21,9 +21,12 @@
   font:600 14px var(--na-font-family);
   text-align:center
 }
+.site-boot-brand { display:flex; align-items:center; gap:12px; margin-bottom:2px; }
+.site-boot-brand img { display:block; width:52px; height:52px; object-fit:contain; border-radius:10px; }
 .site-boot strong {
-  font-size:23px;
-  letter-spacing:.08em
+  color:#4f5cf6;
+  font-size:25px;
+  letter-spacing:-.5px
 }
 .site-boot p,
 .admin-boot p {

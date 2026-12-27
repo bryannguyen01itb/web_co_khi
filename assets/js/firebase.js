@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { cacheGet, cacheSet, clearLegacyBrowserData, clearLocalShopData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
 
@@ -134,6 +134,11 @@ async function reconcileLegacyOrderSales(orders) {
 export const currentUser = () => new Promise(resolve => {
   const unsubscribe = onAuthStateChanged(auth, user => { unsubscribe(); resolve(user); });
 });
+export const sendAdminPasswordReset = async email => {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (normalizedEmail !== ADMIN_EMAIL) throw new Error('Vui lòng dùng email quản trị đã đăng ký.');
+  await sendPasswordResetEmail(auth, normalizedEmail);
+};
 export const loginAdmin = async (email, password) => {
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
   if (credential.user.email?.toLowerCase() !== ADMIN_EMAIL) {

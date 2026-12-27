@@ -37,8 +37,11 @@
     gap:10px
   }
   .logo {
-    font-size:23px
+    gap:7px;
+    font-size:17px;
+    letter-spacing:-.5px
   }
+  .logo img { width:34px; height:34px; flex-basis:34px; border-radius:7px; }
   .header-actions .circle-btn:first-child {
     display:none
   }
@@ -913,4 +916,9 @@ body[data-page="cart"] .empty-state .offer {
 body[data-page="categories"] .category-tile-copy strong,
 body[data-page="categories"] .category-tile-copy small {
   font-size:14px!important;
+}
+
+/* Keep the product detail panel flush with its footer. */
+body[data-page="product"] .footer {
+  margin-top:0!important;
 }
