@@ -36,7 +36,7 @@ function vcoRow(order, index) {
   const shipping = orderShipping(order);
   const items = orderItems(order);
   const goodsTotal = number(order.subtotal ?? (itemSubtotal(order) || order.total));
-  const address = [order.buyer?.address, order.buyer?.ward, order.buyer?.city].map(value => String(value || '').trim()).filter(Boolean).join(', ');
+  const address = [order.buyer?.address, order.buyer?.ward, order.buyer?.district, order.buyer?.city].map(value => String(value || '').trim()).filter(Boolean).join(', ');
   const goods = items.map(item => `${productName(item)} × ${Math.max(1, number(item.quantity))}`).join('; ');
   const collectOnDelivery = order.paymentMethod === 'bank_transfer' ? 0 : goodsTotal;
   return [

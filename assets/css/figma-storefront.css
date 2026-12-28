@@ -2464,3 +2464,82 @@ body[data-page="home"] .home-category-card-copy small { color: #fff !important; 
     aspect-ratio: 1 / 1 !important;
   }
 }
+
+
+/* Checkout address mode switch and two-by-two legacy address fields. */
+body[data-page="checkout"] .address-mode-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 14px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #dfe2e6;
+  border-radius: 12px;
+  background: #f4f6f7;
+}
+body[data-page="checkout"] .address-mode-title {
+  color: #343b42;
+  font-size: 13px;
+  font-weight: 700;
+}
+body[data-page="checkout"] .checkout-address-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #343b42;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  user-select: none;
+}
+body[data-page="checkout"] .checkout-address-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+body[data-page="checkout"] .checkout-address-switch {
+  position: relative;
+  width: 36px;
+  height: 21px;
+  border-radius: 999px;
+  background: #cbd2dc;
+  transition: background .18s ease;
+}
+body[data-page="checkout"] .checkout-address-switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(16 24 40 / 22%);
+  content: "";
+  transition: transform .18s ease;
+}
+body[data-page="checkout"] .checkout-address-toggle input:checked + .checkout-address-switch { background: #1769aa; }
+body[data-page="checkout"] .checkout-address-toggle input:checked + .checkout-address-switch::after { transform: translateX(15px); }
+body[data-page="checkout"] .checkout-address-toggle input:focus-visible + .checkout-address-switch { outline: 3px solid rgb(23 105 170 / 22%); outline-offset: 2px; }
+body[data-page="checkout"] .address-mode-help {
+  grid-column: 1 / -1;
+  color: #747c84;
+  font-size: 11px;
+  line-height: 1.45;
+}
+body[data-page="checkout"] .checkout-address-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  min-width: 0;
+}
+body[data-page="checkout"] .checkout-address-grid .field { min-width: 0; }
+body[data-page="checkout"] .checkout-address-grid .checkout-address-detail { grid-column: 1 / -1; }
+body[data-page="checkout"] .checkout-address-grid.is-legacy-address .checkout-address-detail { grid-column: auto; }
+body[data-page="checkout"] .checkout-district-field[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  body[data-page="checkout"] .address-mode-bar { padding: 11px 12px; }
+  body[data-page="checkout"] .checkout-address-grid { gap: 0 10px; }
+}

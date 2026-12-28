@@ -9,7 +9,7 @@ export function renderAdminReports({view,get,set,uid,flushCloudWrites,adminPromp
   const orderAmount=order=>orderBreakdown(order).net;
   const cash=value=>new Intl.NumberFormat('vi-VN').format(Number(value)||0)+'₫';
   const sources={website:'Website',tiktok:'TikTok',facebook:'Facebook',messenger:'Messenger',other:'Khác',admin:'Admin'};
-  const statusLabels={pending:'Chờ xác nhận',confirmed:'Đã xác nhận',shipping:'Đang giao',completed:'Hoàn tất',cancelled:'Đã hủy'};
+  const statusLabels={pending:'Chờ xác nhận',confirmed:'Đã xác nhận',awaiting_pickup:'Chờ lấy hàng',shipping:'Đang vận chuyển',completed:'Đã giao',cancelled:'Đã hủy'};
   const updateReport=async next=>{
     reports=[...reports.filter(report=>report.month!==selectedMonth),{...currentReport(),...next,month:selectedMonth}].sort((a,b)=>a.month.localeCompare(b.month));
     set('monthlyReports',reports);
