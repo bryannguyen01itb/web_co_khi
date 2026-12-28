@@ -25,7 +25,7 @@ Worker xóa ảnh Cloudinary cũ sau khi admin thay ảnh sản phẩm hoặc ba
    wrangler secret put CLOUDINARY_CLOUD_NAME --config cloudflare/wrangler.toml
    ```
 
-4. Đặt `ALLOWED_ORIGINS` thành các origin chính xác của storefront/admin, không có slash cuối. Ví dụ: `http://127.0.0.1:5500,http://localhost:5500,https://shop.example.com`. Đặt biến trong Cloudflare Worker Settings → Variables and Secrets hoặc cập nhật `[vars]` trong `wrangler.toml` rồi deploy lại.
+4. Đặt `ALLOWED_ORIGINS` thành các origin chính xác của storefront/admin, không có slash cuối. Cấu hình repo đã gồm local và production `https://nakimkhi.vip`. Đặt biến trong Cloudflare Worker Settings → Variables and Secrets hoặc cập nhật `[vars]` trong `wrangler.toml` rồi deploy lại.
 5. Sao chép Worker URL và đặt `CLOUDINARY_CLEANUP_ENDPOINT` trong `assets/js/firebase.js` thành `https://<worker-subdomain>.workers.dev/api/cloudinary-cleanup`.
 6. Publish lại storefront/admin. Hàng chờ dọn ảnh cũ sẽ thử lại khi admin mở trang.
 
