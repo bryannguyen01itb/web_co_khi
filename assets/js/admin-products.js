@@ -1,3 +1,5 @@
+import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=product-bulk-import-20261229-5';
+
 export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
   let products = initialProducts;
   let categories = initialCategories;
@@ -10,7 +12,66 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
   const isSaleProduct = product => saleEnabled(product);
   const $ = selector => view.querySelector(selector);
 
-  view.innerHTML = `<div class="admin-list-toolbar product-list-toolbar"><input id="q" type="search" placeholder="Tìm sản phẩm..."><select id="product-category-filter"><option value="">Mọi danh mục</option>${categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join('')}</select><select id="product-page-size" aria-label="Số sản phẩm mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></select><button type="button" class="btn gray" id="product-clear-filters">Xóa tất cả lọc</button><span id="product-count"></span><button type="button" class="btn" id="product-add">+ Thêm sản phẩm</button><button type="button" class="btn red" id="product-bulk-delete" disabled>Xóa đã chọn</button></div><section id="product-admin-list" class="product-admin-list"></section><div class="products-table-footer"><span id="product-page-summary"></span><div id="product-pagination" class="inline-pagination products-pagination"></div></div>`;
+  view.innerHTML = `<div class="admin-list-toolbar product-list-toolbar"><input id="q" type="search" placeholder="Tìm sản phẩm..."><select id="product-category-filter"><option value="">Mọi danh mục</option>${categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join('')}</select><select id="product-page-size" aria-label="Số sản phẩm mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></select><button type="button" class="btn gray" id="product-clear-filters">Xóa tất cả lọc</button><span id="product-count"></span><div class="product-import-actions"><button type="button" class="btn gray" id="product-download-template">Tải mẫu Excel</button><button type="button" class="btn gray" id="product-import-file-button">Nhập Excel</button><input id="product-import-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></div><button type="button" class="btn" id="product-add">+ Thêm sản phẩm</button><button type="button" class="btn red" id="product-bulk-delete" disabled>Xóa đã chọn</button></div><section id="product-admin-list" class="product-admin-list"></section><div class="products-table-footer"><span id="product-page-summary"></span><div id="product-pagination" class="inline-pagination products-pagination"></div></div>`;
+  $('#product-import-file').style.setProperty('display', 'none', 'important');
+
+  const normalize = value => String(value ?? '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+  const field = (data, prefix) => Object.entries(data).find(([header]) => normalize(header).startsWith(normalize(prefix)))?.[1] ?? '';
+  const parseNumber = (value, fallback = 0) => {
+    const raw = String(value ?? '').trim();
+    if (!raw) return fallback;
+    const digits = raw.replace(/[^\d-]/g, '');
+    const number = Number(digits);
+    return Number.isFinite(number) ? number : NaN;
+  };
+  const safeDescription = value => String(value ?? '').trim().split(/\r?\n/).map(line => escape(line)).join('<br>');
+
+  const importProducts = async file => {
+    let rows;
+    try { rows = await parseProductWorkbook(file); }
+    catch (error) { await adminNotice(error.message || 'Không đọc được tệp Excel.', 'Tệp nhập không hợp lệ'); return; }
+    const categoryByName = new Map(categories.map(category => [normalize(category.name), category]));
+    const validRows = [], issues = [];
+    for (const row of rows) {
+      const data = row.data;
+      const name = String(field(data, 'Tên sản phẩm') || '').trim();
+      const regularPrice = parseNumber(field(data, 'Giá bán'), NaN);
+      const costInput = field(data, 'Giá nhập');
+      const costPrice = parseNumber(costInput, null);
+      const stock = parseNumber(field(data, 'Tồn kho'), 0);
+      const categoryNames = String(field(data, 'Danh mục') || '').split('|').map(name => name.trim()).filter(Boolean);
+      const errors = [];
+      if (!name) errors.push('thiếu tên sản phẩm');
+      if (!(regularPrice > 0)) errors.push('giá bán phải lớn hơn 0');
+      if (!Number.isFinite(stock) || stock < 0) errors.push('tồn kho không hợp lệ');
+      if (costPrice !== null && (!Number.isFinite(costPrice) || costPrice < 0)) errors.push('giá nhập không hợp lệ');
+      const matchedCategories = categoryNames.map(categoryName => categoryByName.get(normalize(categoryName)));
+      if (matchedCategories.some(category => !category)) errors.push(`không tìm thấy danh mục: ${categoryNames.filter((_, index) => !matchedCategories[index]).join(', ')}`);
+      if (errors.length) { issues.push(`Dòng ${row.rowNumber}: ${errors.join('; ')}`); continue; }
+      validRows.push({ rowNumber: row.rowNumber, name, regularPrice, costPrice, stock, categoryIds: matchedCategories.map(category => category.id), brand: String(field(data, 'Thương hiệu') || '').trim(), origin: String(field(data, 'Xuất xứ') || '').trim(), description: safeDescription(field(data, 'Mô tả')) });
+    }
+    if (!validRows.length) {
+      await adminNotice(`Không có dòng hợp lệ để nhập.${issues.length ? `\n\n${issues.slice(0, 8).join('\n')}${issues.length > 8 ? `\n… và ${issues.length - 8} lỗi khác.` : ''}` : ''}`, 'Chưa có sản phẩm để nhập');
+      return;
+    }
+    const issueSummary = issues.length ? `\n\nBỏ qua ${issues.length} dòng lỗi:\n${issues.slice(0, 6).join('\n')}${issues.length > 6 ? `\n… và ${issues.length - 6} lỗi khác.` : ''}` : '';
+    if (!await adminPrompt({ title: 'Xác nhận tệp Excel', message: `Tệp: ${file.name}\n\nSẽ thêm ${validRows.length} sản phẩm. Ảnh không nằm trong file Excel; bạn có thể thêm ảnh sau trong trang sửa sản phẩm.${issueSummary}`, confirmLabel: 'Xác nhận nhập' })) return;
+    const stopBusy = adminBusy(`Đang nhập 0/${validRows.length} sản phẩm…`);
+    try {
+      const now = new Date().toISOString();
+      const added = validRows.map(row => ({ id: uid(), name: row.name, slug: normalize(row.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), brand: row.brand, origin: row.origin, price: row.regularPrice, costPrice: row.costPrice, salePrice: 0, saleEnabled: false, stock: row.stock, image: '', gallery: [], gallerySlots: [], status: 'published', categories: row.categoryIds, description: row.description, createdAt: now, updatedAt: now }));
+      products = [...products, ...added];
+      set('products', products);
+      await flushCloudWrites();
+      currentPage = 1;
+      draw();
+      stopBusy();
+      await adminNotice(`Đã nhập ${added.length} sản phẩm${issues.length ? `. Bỏ qua ${issues.length} dòng không hợp lệ` : ''}. Thêm ảnh sau từ trang sửa sản phẩm.`, 'Nhập Excel hoàn tất');
+    } catch (error) {
+      stopBusy();
+      await adminNotice(`Chưa lưu được sản phẩm lên Firebase: ${error.message || 'lỗi kết nối'}. Hãy tải lại trang trước khi nhập lại để tránh trùng.`, 'Lưu Excel chưa thành công');
+    }
+  };
 
   const openEditor = productId => {
     const overlay = document.createElement('div');
@@ -89,6 +150,13 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
   };
 
   $('#product-add').onclick = () => openEditor(null);
+  $('#product-download-template').onclick = downloadProductTemplate;
+  $('#product-import-file-button').onclick = () => $('#product-import-file').click();
+  $('#product-import-file').onchange = event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void importProducts(file);
+  };
   $('#q').oninput = () => { currentPage = 1; draw(); };
   $('#product-category-filter').onchange = () => { currentPage = 1; draw(); };
   $('#product-page-size').onchange = () => { pageSize = Number($('#product-page-size').value) || 10; currentPage = 1; draw(); };

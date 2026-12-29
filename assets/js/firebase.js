@@ -388,15 +388,60 @@ export async function flushCloudWrites() {
   }
 }
 
+export async function optimizeCloudinaryImage(dataUrl, { maxEdge = 1600, maxDataUrlLength = 950000 } = {}) {
+  if (!String(dataUrl).startsWith('data:image/')) return dataUrl;
+  const image = await new Promise((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('Không đọc được dữ liệu ảnh để tối ưu.'));
+    element.src = dataUrl;
+  });
+  const edge = Math.max(image.naturalWidth, image.naturalHeight);
+  const sourceType = String(dataUrl.slice(5, dataUrl.indexOf(';'))).toLowerCase();
+  if (edge <= maxEdge && dataUrl.length <= maxDataUrlLength && sourceType === 'image/webp') return dataUrl;
+
+  let width = Math.max(1, Math.round(image.naturalWidth * Math.min(1, maxEdge / edge)));
+  let height = Math.max(1, Math.round(image.naturalHeight * Math.min(1, maxEdge / edge)));
+  let lastResult = dataUrl;
+  while (true) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Trình duyệt không thể tối ưu ảnh này.');
+    context.drawImage(image, 0, 0, width, height);
+    let quality = 0.84;
+    let optimized = canvas.toDataURL('image/webp', quality);
+    const webpSupported = optimized.startsWith('data:image/webp;');
+    if (!webpSupported) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+      optimized = canvas.toDataURL('image/jpeg', quality);
+    }
+    lastResult = optimized;
+    while (lastResult.length > maxDataUrlLength && quality > 0.48) {
+      quality = Math.max(0.48, quality - 0.08);
+      lastResult = canvas.toDataURL(webpSupported ? 'image/webp' : 'image/jpeg', quality);
+    }
+    if (lastResult.length <= maxDataUrlLength || Math.max(width, height) <= 640) return lastResult;
+    width = Math.max(1, Math.round(width * 0.85));
+    height = Math.max(1, Math.round(height * 0.85));
+  }
+}
+
 export async function uploadProductImage(dataUrl, filename = 'product-image.jpg', productId = 'product', slot = 'image') {
   if (!String(dataUrl).startsWith('data:image/')) return dataUrl;
-  const response = await fetch(dataUrl);
+  const optimizedDataUrl = await optimizeCloudinaryImage(dataUrl);
+  const response = await fetch(optimizedDataUrl);
   const blob = await response.blob();
   const body = new FormData();
   const safeAssetPart = value => String(value || 'product').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 72) || 'product';
   const randomAssetSuffix = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   const publicId = `${safeAssetPart(productId)}-${safeAssetPart(slot)}-${randomAssetSuffix}`;
-  body.append('file', blob, filename);
+  const extension = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  const uploadFilename = /\.[^.]+$/.test(filename) ? filename.replace(/\.[^.]+$/, `.${extension}`) : `${filename}.${extension}`;
+  body.append('file', blob, uploadFilename);
   body.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
   body.append('public_id', publicId);
   const result = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body });
