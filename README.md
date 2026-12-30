@@ -36,8 +36,6 @@ Website production cần một static web host chạy HTTPS, Firebase Authentica
 5. **Static hosting:** tải các file HTML, CSS, JavaScript, ảnh và font lên host hỗ trợ HTTPS. Không cần chạy backend riêng cho storefront.
 6. **Dữ liệu ban đầu:** đăng nhập admin để thêm sản phẩm, banner và thông tin shop vào Firebase. Website không tự chép dữ liệu từ trình duyệt cũ lên Firestore.
 
-Tài liệu Firebase chi tiết hơn ở [`README-FIREBASE.md`](README-FIREBASE.md).
-
 ## Cấu trúc chính
 
 - Các HTML ở thư mục gốc là trang khách; `admin/*.html` là các trang quản trị.
@@ -45,6 +43,25 @@ Tài liệu Firebase chi tiết hơn ở [`README-FIREBASE.md`](README-FIREBASE.
 - `assets/js/firebase.js` kết nối Firebase và Cloudinary; `firestore.rules` chứa quyền Firestore.
 - `assets/css/main.css` và `assets/css/design-system.css` là CSS storefront; `assets/css/admin.css` và `assets/css/admin-design-system.css` dành riêng cho admin.
 - `cloudflare/worker.js` xác thực admin và gọi Cloudinary Admin API để xóa ảnh.
+
+## Quy trình quản lý dữ liệu
+
+- Thêm hoặc sửa sản phẩm: dữ liệu được ghi trực tiếp vào collection `products` của Firestore.
+- Xóa sản phẩm: hệ thống xoá tài liệu Firestore trước, sau đó dọn các ảnh Cloudinary không còn được sản phẩm nào khác sử dụng.
+- Nếu xoá Firestore thất bại, sản phẩm giữ nguyên trong giao diện và ảnh không bị dọn.
+- Nếu xoá Cloudinary thất bại sau khi Firestore đã xoá thành công, public ID ảnh được giữ trong hàng chờ local của trình duyệt admin để thử lại khi admin mở lại trang.
+- Khách công khai chỉ nhận các sản phẩm có `status == "published"`; sản phẩm có trạng thái `draft` không hiển thị ngoài trang quản trị.
+
+## Kiểm tra trước khi đóng gói
+
+1. Chạy `python3 -m http.server 8080` và mở thử trang khách cùng trang quản trị.
+2. Đăng nhập bằng tài khoản admin; kiểm tra thêm, sửa, ẩn/hiện và xoá sản phẩm.
+3. Sau khi xoá sản phẩm, tải lại trang và xác nhận sản phẩm không xuất hiện trở lại.
+4. Kiểm tra ảnh đã xoá trên Cloudinary và ảnh còn được sản phẩm khác dùng không bị dọn nhầm.
+5. Mở Console trình duyệt để kiểm tra lỗi `permission-denied`, liên kết tài nguyên hoặc Firebase/Worker.
+6. Xác nhận email admin giống nhau trong `assets/js/firebase.js`, `firestore.rules` và `cloudflare/worker.js`.
+
+Tài liệu cấu hình Firebase và Cloudinary chi tiết ở [`README-FIREBASE.md`](README-FIREBASE.md).
 
 ## Phạm vi hiện tại
 

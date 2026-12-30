@@ -1,6 +1,6 @@
 import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=product-bulk-import-20261229-5';
 
-export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
+export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, deleteProductsFromFirestore, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
   let products = initialProducts;
   let categories = initialCategories;
   let currentPage = 1;
@@ -132,13 +132,14 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     if (!await adminPrompt({ title: selected.length === 1 ? 'Xóa sản phẩm?' : 'Xóa nhiều sản phẩm?', message: selected.length === 1 ? `Xóa “${selected[0].name}” khỏi Firebase và dọn ảnh Cloudinary?` : `Xóa ${selected.length} sản phẩm khỏi Firebase và dọn ảnh Cloudinary tương ứng?`, confirmLabel: selected.length === 1 ? 'Xóa sản phẩm' : `Xóa ${selected.length} sản phẩm`, danger: true })) return;
     const stopBusy = adminBusy(`Đang xóa ${selected.length} sản phẩm…`);
     const removedIds = new Set(selected.map(product => String(product.id)));
-    products = products.filter(product => !removedIds.has(String(product.id)));
-    const retainedImageIds = new Set(products.flatMap(productCloudinaryIds));
-    const cleanupImageIds = selected.flatMap(productCloudinaryIds).filter(id => !retainedImageIds.has(id));
-    selected.forEach(product => selectedIds.delete(String(product.id)));
-    set('products', products);
+    const retainedProducts = products.filter(product => !removedIds.has(String(product.id)));
     try {
-      await flushCloudWrites();
+      await deleteProductsFromFirestore([...removedIds]);
+      products = retainedProducts;
+      const retainedImageIds = new Set(products.flatMap(productCloudinaryIds));
+      const cleanupImageIds = selected.flatMap(productCloudinaryIds).filter(id => !retainedImageIds.has(id));
+      selected.forEach(product => selectedIds.delete(String(product.id)));
+      set('products', products);
       const cleanup = await deleteCloudinaryProductImages(cleanupImageIds);
       draw();
       stopBusy();

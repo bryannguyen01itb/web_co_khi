@@ -29,3 +29,16 @@ Catalog Firestore được cache trong IndexedDB tối đa 5 phút. Service work
 ## Dọn ảnh Cloudinary
 
 Việc xóa ảnh thay thế hoặc ảnh của sản phẩm bị xóa đi qua Cloudflare Worker để API secret không rời Cloudflare. Cấu hình Worker theo [`cloudflare/README.md`](cloudflare/README.md), sau đó đặt `CLOUDINARY_CLEANUP_ENDPOINT` trong `assets/js/firebase.js` thành endpoint đã deploy. Khi Worker chưa sẵn sàng, yêu cầu xóa được giữ trong hàng chờ local admin và thử lại khi trang admin được mở.
+
+## Thứ tự xoá sản phẩm
+
+Khi admin xoá một hoặc nhiều sản phẩm, `deleteProductsFromFirestore()` được queue cùng các lệnh ghi Firestore và commit tài liệu xoá trong Firestore trước.
+
+Sau khi Firestore commit thành công:
+
+- Giao diện admin và cache local mới loại bỏ sản phẩm đã xoá.
+- Danh sách public ID được tính lại để không dọn ảnh vẫn còn được sản phẩm khác sử dụng.
+- Cloudflare Worker được gọi để dọn các ảnh Cloudinary dư thừa.
+- Nếu Worker chưa sẵn sàng, public ID được lưu trong hàng chờ `shopora_store_v2:cloudinaryCleanupQueue` và thử lại khi admin mở trang.
+
+Nếu Firestore từ chối commit do rules, phiên đăng nhập hết hạn hoặc mất kết nối, thao tác xoá dừng lại; hệ thống không xoá cache/ảnh và thông báo lỗi thay vì giả định dữ liệu đã xoá thành công.

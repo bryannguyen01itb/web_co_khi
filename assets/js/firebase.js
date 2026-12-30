@@ -379,6 +379,36 @@ export async function saveAdminProduct(product) {
   knownProducts.set(id, cloneProduct(product));
 }
 
+export async function deleteProductsFromFirestore(productIds) {
+  if (auth.currentUser?.email?.toLowerCase() !== ADMIN_EMAIL) {
+    throw new Error('Phiên đăng nhập admin không hợp lệ. Hãy đăng nhập lại rồi thử xóa sản phẩm.');
+  }
+  const ids = [...new Set((Array.isArray(productIds) ? productIds : [])
+    .map(id => String(id || '').trim())
+    .filter(Boolean))];
+  if (!ids.length) return;
+  writeQueue = writeQueue.then(async () => {
+    for (let start = 0; start < ids.length; start += 400) {
+      const batch = writeBatch(db);
+      for (const id of ids.slice(start, start + 400)) {
+        batch.delete(doc(db, 'products', id));
+      }
+      await batch.commit();
+    }
+    ids.forEach(id => knownProducts.delete(id));
+  }).catch(error => {
+    writeFailure = error;
+    console.error('Firestore: không xóa được sản phẩm', error);
+    window.dispatchEvent(new CustomEvent('cloud-save-error', { detail: { key: 'products', error } }));
+  });
+  await writeQueue;
+  if (writeFailure) {
+    const error = writeFailure;
+    writeFailure = null;
+    throw error;
+  }
+}
+
 export async function flushCloudWrites() {
   await writeQueue;
   if (writeFailure) {
