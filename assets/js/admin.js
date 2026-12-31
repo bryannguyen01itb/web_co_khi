@@ -97,11 +97,19 @@ if(page==='index'){
  };
  drawDashboard();registerLiveRenderer('orders',drawDashboard);registerLiveRenderer('products',()=>{products=get('products',[]);drawDashboard()});registerLiveRenderer('categories',()=>{cats=get('categories',[]);drawDashboard()});registerLiveRenderer('brands',()=>{brands=get('brands',[]);drawDashboard()});registerLiveRenderer('productReviews',()=>{reviews=get('productReviews',[]);drawDashboard()})
 }
-if(page==='products'){const {renderAdminProducts}=await import('./admin-products.js?v=ui-components-20261231-6');renderAdminProducts({view,products:get('products',[]),categories:get('categories',[]),get,set,uid,flushCloudWrites,deleteProductsFromFirestore,adminPrompt,adminNotice,adminBusy,formatAdminDate,fuzzyMatch,productCloudinaryIds,deleteCloudinaryProductImages,registerLiveRenderer,enhanceSelect});}
+if(page==='products'){const {renderAdminProducts}=await import('./admin-products.js?v=product-editor-fresh-save-20261231-1');renderAdminProducts({view,products:get('products',[]),categories:get('categories',[]),get,set,uid,flushCloudWrites,deleteProductsFromFirestore,adminPrompt,adminNotice,adminBusy,formatAdminDate,fuzzyMatch,productCloudinaryIds,deleteCloudinaryProductImages,registerLiveRenderer,enhanceSelect});}
 if(page==='brands'){const {renderAdminTaxonomies}=await import('./admin-taxonomies.js?v=ui-components-20261231-6');renderAdminTaxonomies({kind:'brands',view,get,set,uid,flushCloudWrites,adminNotice,adminPrompt,formatAdminDate,registerLiveRenderer,fuzzyMatch});}
 if(page==='product-form'){
  const q=new URLSearchParams(location.search);
- const existingProduct=products.find(x=>x.id===q.get('id'));const p=existingProduct||{id:uid(),name:'',image:'',gallery:[],price:0,description:'',brand:'',origin:'',categories:[],saleEnabled:false,salePrice:0,comboOnly:false,status:'published'};
+ const seedKey=q.get('seed');
+ const seedValue=seedKey?.startsWith('na-metal-product-editor-seed:')?sessionStorage.getItem(seedKey):null;
+ if(seedKey?.startsWith('na-metal-product-editor-seed:'))sessionStorage.removeItem(seedKey);
+ const seededProduct=seedValue?JSON.parse(seedValue):null;
+ const productId=q.get('id');
+ const hasSeededProduct=Boolean(productId&&seededProduct&&String(seededProduct.id)===String(productId));
+ if(hasSeededProduct){const index=products.findIndex(item=>String(item.id)===String(productId));if(index<0)products=[...products,seededProduct];else products[index]=seededProduct}
+ const existingProduct=hasSeededProduct?seededProduct:productId?products.find(x=>String(x.id)===String(productId)):null;
+ const p=existingProduct||{id:uid(),name:'',image:'',gallery:[],price:0,description:'',brand:'',origin:'',categories:[],saleEnabled:false,salePrice:0,comboOnly:false,status:'published'};
  let gallery=[...(p.gallery?.length?p.gallery:(p.image?[p.image]:[]))].slice(0,5).map((url,index)=>({url,slot:p.gallerySlots?.[index]||`image-${uid()}`}));
  let variants=(Array.isArray(p.variants)?p.variants:[]).map(variant=>({...variant}));
  let quantityPricing=(Array.isArray(p.quantityPricing)?p.quantityPricing:[]).map(combo=>({...combo}));

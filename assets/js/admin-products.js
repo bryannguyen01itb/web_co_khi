@@ -1,4 +1,5 @@
 import { upgradeLightDOM } from './components/admin.js?v=ui-components-20261231-6';
+import { cacheSet } from './cache.js?v=reports-cache-v1';
 import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=admin-combo-only-20261231-4';
 import { sizeReservedAdminRows } from './admin-table-sizing.js?v=admin-row-fit-20261231-2';
 
@@ -204,10 +205,24 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     overlay.className = 'admin-dialog-backdrop';
     const formUrl = new URL('product-form.html', location.href);
     formUrl.searchParams.set('modal', '1');
-    if (productId) formUrl.searchParams.set('id', productId);
+    let seedKey = '';
+    if (productId) {
+      formUrl.searchParams.set('id', productId);
+      const latestProduct = products.find(product => String(product.id) === String(productId));
+      if (latestProduct) {
+        seedKey = `na-metal-product-editor-seed:${uid()}`;
+        try {
+          sessionStorage.setItem(seedKey, JSON.stringify(latestProduct));
+        } catch (error) {
+          void adminNotice(`Không thể mở bản sản phẩm mới nhất: ${error.message || 'bộ nhớ trình duyệt không khả dụng'}`, 'Không thể sửa sản phẩm');
+          return;
+        }
+        formUrl.searchParams.set('seed', seedKey);
+      }
+    }
     overlay.innerHTML = `<section class="admin-dialog product-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="product-editor-title"><header class="product-editor-modal-header"><h2 id="product-editor-title">${productId ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h2><div><ui-button type="button" class="btn gray" data-product-modal-close>Hủy</ui-button><ui-button type="button" class="btn" data-product-modal-save disabled>Lưu sản phẩm</ui-button></div></header><iframe class="product-editor-frame" src="${formUrl.href}" title="${productId ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}"></iframe></section>`;
     upgradeLightDOM(overlay);
-    const close = () => { window.removeEventListener('message', onMessage); overlay.remove(); };
+    const close = () => { window.removeEventListener('message', onMessage); if (seedKey) sessionStorage.removeItem(seedKey); overlay.remove(); };
     const saveButton = overlay.querySelector('[data-product-modal-save]');
     const frame = overlay.querySelector('.product-editor-frame');
     const onMessage = event => {
@@ -217,7 +232,8 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
         if (savedProduct?.id) {
           const index = products.findIndex(product => String(product.id) === String(savedProduct.id));
           if (index < 0) products = [...products, savedProduct]; else products[index] = savedProduct;
-          draw();
+          cacheSet('products', products);
+          window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: ['products'], source: 'product-editor' } }));
         }
         close();
       }
