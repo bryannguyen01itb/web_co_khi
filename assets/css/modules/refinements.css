@@ -1138,34 +1138,6 @@ body[data-page="product"] > .site-header {
   }
 }
 
-/* Search results load ten products at a time. */
-.search-load-more-wrap {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:8px;
-  margin:26px auto 10px;
-}
-.search-load-more {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  min-width:190px;
-  min-height:44px;
-  padding:0 20px;
-  border:1px solid #d8dde2;
-  border-radius:11px;
-  background:#fff;
-  color:#333b43;
-  font-size:13px;
-  font-weight:700;
-  box-shadow:0 5px 16px rgba(31,41,51,.05);
-}
-.search-load-more:hover { background:#f4f6f7; }
-.search-load-more span { font-size:18px; line-height:1; }
-.search-load-more-wrap small { color:#7b848c; font-size:11px; }
-
 /* Brighter, quicker contact shortcuts. */
 .contact-fab-phone { animation:contact-pulse-bright 1.25s ease-in-out infinite; }
 .contact-fab-zalo { animation:contact-ring-bright 1.3s ease-out infinite; }
