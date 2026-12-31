@@ -1,3 +1,5 @@
+import { createComponentElement } from './components/storefront.js?v=ui-components-20261231-6';
+
 const productPrice = product => { const original=Number(product.price||0),sale=Number(product.salePrice||0);return product.saleEnabled&&sale>0&&sale<original?sale:original };
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -19,11 +21,11 @@ export function renderCollectionFilters({ page, categories, brands, products, pa
   const formatPrice = value => new Intl.NumberFormat('vi-VN').format(Math.min(Math.max(Number(value) || 0, min), max));
   const action = ({ search: 'search.html', category: 'category.html', favorites: 'favorites.html', 'flash-sale': 'flash-sale.html', section: 'section.html' })[page] || 'category.html';
   const carry = page === 'search'
-    ? `<input type="hidden" name="q" value="${escapeHTML(params.get('q') || '')}">`
+    ? `<ui-input type="hidden" name="q" value="${escapeHTML(params.get('q') || '')}"></ui-input>`
     : page === 'category'
-      ? `<input type="hidden" name="id" value="${escapeHTML(params.get('id') || '')}">`
+      ? `<ui-input type="hidden" name="id" value="${escapeHTML(params.get('id') || '')}"></ui-input>`
       : page === 'section'
-        ? `<input type="hidden" name="type" value="${escapeHTML(params.get('type') || '')}"><input type="hidden" name="title" value="${escapeHTML(params.get('title') || '')}">`
+        ? `<ui-input type="hidden" name="type" value="${escapeHTML(params.get('type') || '')}"></ui-input><ui-input type="hidden" name="title" value="${escapeHTML(params.get('title') || '')}"></ui-input>`
         : '';
   const clearParams = new URLSearchParams();
   if (page === 'search' && params.get('q')) clearParams.set('q', params.get('q'));
@@ -35,25 +37,25 @@ export function renderCollectionFilters({ page, categories, brands, products, pa
   const clearHref = clearParams.size ? `${action}?${clearParams.toString()}` : action;
   const categoryOptions = categories.map(category => {
     const count = products.filter(product => (product.categories || []).includes(category.id)).length;
-    return `<label class="collection-filter-option"><input type="checkbox" name="filterCategory" value="${escapeHTML(category.id)}" ${selectedCategories.includes(String(category.id)) ? 'checked' : ''}><span>${escapeHTML(category.name)}</span><small>${count}</small></label>`;
+    return `<label class="collection-filter-option"><ui-toggle type="checkbox" name="filterCategory" value="${escapeHTML(category.id)}" ${selectedCategories.includes(String(category.id)) ? 'checked' : ''}></ui-toggle><span>${escapeHTML(category.name)}</span><small>${count}</small></label>`;
   }).join('');
   const brandOptions = brands.map(brand => {
     const count = products.filter(product => String(product.brand || '') === String(brand)).length;
-    return `<label class="collection-filter-option"><input type="checkbox" name="filterBrand" value="${escapeHTML(brand)}" ${selectedBrands.includes(String(brand)) ? 'checked' : ''}><span>${escapeHTML(brand)}</span><small>${count}</small></label>`;
+    return `<label class="collection-filter-option"><ui-toggle type="checkbox" name="filterBrand" value="${escapeHTML(brand)}" ${selectedBrands.includes(String(brand)) ? 'checked' : ''}></ui-toggle><span>${escapeHTML(brand)}</span><small>${count}</small></label>`;
   }).join('');
 
   return `<div class="collection-filter-backdrop" data-collection-filter-close hidden></div>
     <aside class="collection-filter-panel" id="collection-filter-panel" aria-label="Bộ lọc sản phẩm">
       <form action="${action}" method="get" id="collection-filter-form">
-        ${carry}<input type="hidden" name="allCategories" value="1">
-        <header class="collection-filter-heading"><h2>Filters</h2><button type="button" data-collection-filter-close aria-label="Đóng bộ lọc">×</button></header>
+        ${carry}<ui-input type="hidden" name="allCategories" value="1"></ui-input>
+        <header class="collection-filter-heading"><h2>Filters</h2><ui-button type="button" data-collection-filter-close aria-label="Đóng bộ lọc">×</ui-button></header>
         <section class="collection-filter-group"><h3>Danh mục</h3><div class="collection-filter-options">${categoryOptions || '<p>Chưa có danh mục.</p>'}</div></section>
         <section class="collection-filter-group"><h3>Thương hiệu</h3><div class="collection-filter-options">${brandOptions || '<p>Chưa có thương hiệu.</p>'}</div></section>
         <section class="collection-filter-group collection-price-group"><h3>Giá tiền</h3>
-          <div class="collection-price-range"><input type="range" id="filter-min-range" min="${min}" max="${max}" step="10000" value="${Math.min(Math.max(currentMin, min), max)}" aria-label="Giá thấp nhất"><input type="range" id="filter-max-range" min="${min}" max="${max}" step="10000" value="${Math.min(Math.max(currentMax, min), max)}" aria-label="Giá cao nhất"></div>
-          <div class="collection-price-fields"><label><span>Từ</span><input type="text" inputmode="numeric" autocomplete="off" name="minPrice" id="filter-min-price" value="${formatPrice(currentMin)}"></label><label><span>Đến</span><input type="text" inputmode="numeric" autocomplete="off" name="maxPrice" id="filter-max-price" value="${formatPrice(currentMax)}"></label></div>
+          <div class="collection-price-range"><ui-input type="range" id="filter-min-range" min="${min}" max="${max}" step="10000" value="${Math.min(Math.max(currentMin, min), max)}" aria-label="Giá thấp nhất"></ui-input><ui-input type="range" id="filter-max-range" min="${min}" max="${max}" step="10000" value="${Math.min(Math.max(currentMax, min), max)}" aria-label="Giá cao nhất"></ui-input></div>
+          <div class="collection-price-fields"><label><span>Từ</span><ui-input type="text" inputmode="numeric" autocomplete="off" name="minPrice" id="filter-min-price" value="${formatPrice(currentMin)}"></ui-input></label><label><span>Đến</span><ui-input type="text" inputmode="numeric" autocomplete="off" name="maxPrice" id="filter-max-price" value="${formatPrice(currentMax)}"></ui-input></label></div>
         </section>
-        <button class="collection-filter-apply" type="submit">Apply Filter</button>
+        <ui-button class="collection-filter-apply" type="submit">Apply Filter</ui-button>
         <a class="collection-filter-clear" href="${clearHref}">Xóa bộ lọc</a>
       </form>
     </aside>`;
@@ -89,9 +91,9 @@ export function bindCollectionFilterControls() {
     select.dataset.customized = 'true';
     const wrapper = document.createElement('div');
     wrapper.className = 'collection-sort-control';
-    const button = document.createElement('button');
+    const button = createComponentElement('ui-button');
     button.type = 'button';
-    button.className = 'collection-sort-button';
+    button.classList.add('collection-sort-button');
     button.setAttribute('aria-haspopup', 'listbox');
     button.setAttribute('aria-expanded', 'false');
     const menu = document.createElement('div');
@@ -101,7 +103,7 @@ export function bindCollectionFilterControls() {
     const draw = () => {
       const active = select.value;
       button.textContent = select.selectedOptions[0]?.textContent || 'Sắp xếp';
-      menu.innerHTML = [...select.options].map(option => `<button type="button" class="collection-sort-option${option.value === active ? ' is-selected' : ''}" role="option" aria-selected="${option.value === active}" data-sort-value="${escapeHTML(option.value)}">${escapeHTML(option.textContent)}</button>`).join('');
+      menu.innerHTML = [...select.options].map(option => `<ui-button type="button" class="collection-sort-option${option.value === active ? ' is-selected' : ''}" role="option" aria-selected="${option.value === active}" data-sort-value="${escapeHTML(option.value)}">${escapeHTML(option.textContent)}</ui-button>`).join('');
     };
     draw();
     select.classList.add('collection-sort-native');

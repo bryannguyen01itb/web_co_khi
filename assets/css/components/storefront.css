@@ -1,0 +1,14 @@
+body[data-page] .ui-button {
+  transition: var(--ui-control-transition);
+}
+
+body[data-page] .ui-input,
+body[data-page] .ui-search,
+body[data-page] .ui-select,
+body[data-page] .ui-textarea {
+  max-width: 100%;
+}
+
+body[data-page] .ui-table {
+  border-collapse: collapse;
+}

@@ -1,4 +1,6 @@
 @import url("./fonts.css?v=be-vietnam-pro-20261226-1");
+@import url("./components/shared.css?v=ui-components-20261231-6");
+@import url("./components/admin.css?v=ui-components-20261231-6");
 
 /* NA METAL Admin Design System
    Tokens -> foundations -> reusable components -> responsive behavior.

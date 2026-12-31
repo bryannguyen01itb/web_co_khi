@@ -1,0 +1,26 @@
+:root {
+  --ui-control-radius: 10px;
+  --ui-focus-outline: 2px solid currentColor;
+  --ui-control-transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.ui-component {
+  box-sizing: border-box;
+}
+
+button.ui-button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.ui-button:disabled,
+input.ui-component:disabled,
+select.ui-select:disabled,
+textarea.ui-textarea:disabled {
+  cursor: not-allowed;
+}
+
+.ui-component:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}

@@ -3,6 +3,8 @@
  * Order: tokens -> foundation -> shared components -> homepage composition.
  * Admin pages do not load this stylesheet.
  */
+@import url("./components/shared.css?v=ui-components-20261231-6");
+@import url("./components/storefront.css?v=ui-components-20261231-6");
 
 /* 01. Design tokens */
 :root {

@@ -31,7 +31,7 @@ function renderHeader({ cartCount, searchTerm }) {
   return `<div class="announcement">${escapeHTML(searchTerm.announcement)}</div>
     <header class="site-header">
       <div class="header-in wrap">
-        <button class="mobile-menu-button" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="Mở menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <ui-button class="mobile-menu-button" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="Mở menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></ui-button>
         <a class="logo" href="index.html" aria-label="NA METAL — Trang chủ"><img src="assets/images/na-metal-logo.png?v=na-metal-square-logo-20261227-1" alt=""><span>NA METAL</span></a>
         <nav class="headnav" aria-label="Điều hướng chính">
           <a href="flash-sale.html">Khuyến mãi</a>
@@ -40,9 +40,9 @@ function renderHeader({ cartCount, searchTerm }) {
         </nav>
         <form class="searchbar" action="search.html">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
-          <input name="q" placeholder="Tìm kiếm sản phẩm..." value="${escapeHTML(searchTerm.query)}">
+          <ui-input name="q" placeholder="Tìm kiếm sản phẩm..." value="${escapeHTML(searchTerm.query)}"></ui-input>
         </form>
-        <button class="mobile-search-toggle" type="button" data-mobile-search-toggle aria-label="Mở tìm kiếm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg></button>
+        <ui-button class="mobile-search-toggle" type="button" data-mobile-search-toggle aria-label="Mở tìm kiếm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg></ui-button>
         <div class="header-actions" aria-label="Tài khoản và giỏ hàng">
           <a class="circle-btn header-favorites" href="favorites.html" aria-label="Sản phẩm yêu thích" title="Yêu thích"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.8 2.8Z"/></svg></a>
           <a class="circle-btn header-account" href="account.html" aria-label="Tài khoản" title="Tài khoản"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
@@ -89,9 +89,9 @@ export function renderFooter(settings) {
         <label class="sr-only" for="footer-newsletter-email">Email nhận tin</label>
         <label class="footer-email-field" for="footer-newsletter-email">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m4 7 8 6 8-6"/></svg>
-          <input id="footer-newsletter-email" name="email" type="email" autocomplete="email" placeholder="Nhập email của bạn" required>
+          <ui-input id="footer-newsletter-email" name="email" type="email" autocomplete="email" placeholder="Nhập email của bạn" required></ui-input>
         </label>
-        <button type="submit">Đăng ký nhận tin</button>
+        <ui-button type="submit">Đăng ký nhận tin</ui-button>
       </form>
     </section>
     <div class="wrap footer-grid">
@@ -172,7 +172,7 @@ export function renderPublicShell({ page, body, settings, categories, cartCount,
         <div class="collection-layout">
           <div id="collection-filter-root"></div>
           <section class="collection-results">
-            <header class="collection-heading"><div><h1 class="collection-title">${escapeHTML(listingTitle)}</h1><p class="collection-result-count"></p></div><div class="collection-heading-actions"><button class="mobile-filter-trigger" type="button" data-collection-filter-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg> Bộ lọc</button><label for="collection-sort">Sắp xếp theo</label><select id="collection-sort" name="sort" form="collection-filter-form"><option value="featured">Phổ biến nhất</option><option value="new">Mới nhất</option><option value="price-low">Giá tăng dần</option><option value="price-high">Giá giảm dần</option></select></div></header>
+            <header class="collection-heading"><div><h1 class="collection-title">${escapeHTML(listingTitle)}</h1><p class="collection-result-count"></p></div><div class="collection-heading-actions"><ui-button class="mobile-filter-trigger" type="button" data-collection-filter-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg> Bộ lọc</ui-button><label for="collection-sort">Sắp xếp theo</label><ui-select id="collection-sort" name="sort" form="collection-filter-form"><option value="featured">Phổ biến nhất</option><option value="new">Mới nhất</option><option value="price-low">Giá tăng dần</option><option value="price-high">Giá giảm dần</option></ui-select></div></header>
             <div id="content"></div>
           </section>
         </div>

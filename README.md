@@ -40,8 +40,9 @@ Website production cần một static web host chạy HTTPS, Firebase Authentica
 
 - Các HTML ở thư mục gốc là trang khách; `admin/*.html` là các trang quản trị.
 - `assets/js/app.js` và `assets/js/ui/shell.js` dựng storefront; `assets/js/admin.js` dựng admin.
+- `assets/js/components/` chứa các control UI light-DOM dùng chung; entrypoint và CSS được tách riêng cho storefront/admin.
 - `assets/js/firebase.js` kết nối Firebase và Cloudinary; `firestore.rules` chứa quyền Firestore.
-- `assets/css/main.css` và `assets/css/design-system.css` là CSS storefront; `assets/css/admin.css` và `assets/css/admin-design-system.css` dành riêng cho admin.
+- `assets/css/main.css` và `assets/css/design-system.css` là CSS storefront; `assets/css/admin.css` và `assets/css/admin-design-system.css` dành riêng cho admin. Component styles nằm trong `assets/css/components/`.
 - `cloudflare/worker.js` xác thực admin và gọi Cloudinary Admin API để xóa ảnh.
 
 ## Quy trình quản lý dữ liệu

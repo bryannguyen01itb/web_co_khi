@@ -1,0 +1,18 @@
+body[data-admin] .ui-button {
+  transition: var(--ui-control-transition);
+}
+
+body[data-admin] .ui-input,
+body[data-admin] .ui-search,
+body[data-admin] .ui-select,
+body[data-admin] .ui-textarea {
+  max-width: 100%;
+}
+
+body[data-admin] .ui-toggle {
+  accent-color: var(--ad-primary, #4f5cf6);
+}
+
+body[data-admin] .ui-table {
+  border-collapse: collapse;
+}
