@@ -1,3 +1,5 @@
+import { sizeReservedAdminRows } from './admin-table-sizing.js?v=admin-row-fit-20261231-2';
+
 export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWrites, adminNotice, adminPrompt, formatAdminDate, registerLiveRenderer, fuzzyMatch = (query, text) => String(text ?? '').toLocaleLowerCase('vi').includes(String(query ?? '').toLocaleLowerCase('vi')) }) {
   const isCategory = kind === 'categories';
   const title = isCategory ? 'danh mục' : 'thương hiệu';
@@ -7,6 +9,7 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
   let metadata = get('brandMetadata', {});
   let page = 1;
   let pageSize = 10;
+  let stopSizingRows = () => {};
   const selectedIds = new Set();
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const getName = item => isCategory ? item.name : item;
@@ -19,6 +22,7 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
   const $ = selector => view.querySelector(selector);
 
   const draw = () => {
+    stopSizingRows();
     const search = $('#taxonomy-search').value.trim();
     const filtered = items.filter(item => fuzzyMatch(search, getName(item))).slice().sort((a, b) => {
       const dateFor = item => isCategory ? item.createdAt : metadata[getName(item)]?.createdAt;
@@ -28,7 +32,9 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
     page = Math.min(page, pages);
     $('#taxonomy-count').textContent = `${filtered.length} ${title}`;
     const current = filtered.slice((page - 1) * pageSize, page * pageSize);
-    $('#taxonomy-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="admin-data-table taxonomy-table ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="taxonomy-select-page" aria-label="Chọn ${title} trên trang"></th><th>${titleCase}</th><th>Sản phẩm</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Thao tác</th></tr></thead><tbody>${current.map(item => { const id = getId(item); const name = getName(item); const dates = isCategory ? item : metadata[name] || {}; return `<tr><td><input type="checkbox" data-taxonomy-select="${escape(id)}" ${selectedIds.has(id) ? 'checked' : ''} aria-label="Chọn ${escape(name)}"></td><td><strong>${escape(name)}</strong></td><td>${productCount(item)}</td><td>${formatAdminDate(dates.createdAt)}</td><td>${formatAdminDate(dates.updatedAt || dates.createdAt)}</td><td><div class="taxonomy-actions"><button type="button" class="btn gray" data-taxonomy-edit="${escape(id)}">Sửa</button><button type="button" class="btn red" data-taxonomy-delete="${escape(id)}">Xóa</button></div></td></tr>`; }).join('') || `<tr class="table-empty-row"><td colspan="6">Chưa có ${title} phù hợp.</td></tr>`}</tbody></table></div>`;
+    const reservedRows = pageSize === 10 && filtered.length ? Array.from({ length: Math.max(0, 10 - current.length) }, () => '<tr class="admin-reserved-row" aria-hidden="true"><td colspan="6"></td></tr>').join('') : '';
+    $('#taxonomy-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="admin-data-table taxonomy-table ${pageSize === 10 ? 'reserved-10' : ''} ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="taxonomy-select-page" aria-label="Chọn ${title} trên trang"></th><th>${titleCase}</th><th>Sản phẩm</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Thao tác</th></tr></thead><tbody>${current.map(item => { const id = getId(item); const name = getName(item); const dates = isCategory ? item : metadata[name] || {}; return `<tr><td><input type="checkbox" data-taxonomy-select="${escape(id)}" ${selectedIds.has(id) ? 'checked' : ''} aria-label="Chọn ${escape(name)}"></td><td><strong>${escape(name)}</strong></td><td>${productCount(item)}</td><td>${formatAdminDate(dates.createdAt)}</td><td>${formatAdminDate(dates.updatedAt || dates.createdAt)}</td><td><div class="taxonomy-actions"><button type="button" class="btn gray" data-taxonomy-edit="${escape(id)}">Sửa</button><button type="button" class="btn red" data-taxonomy-delete="${escape(id)}">Xóa</button></div></td></tr>`; }).join('') || `<tr class="table-empty-row"><td colspan="6">Chưa có ${title} phù hợp.</td></tr>`}${reservedRows}</tbody></table></div>`;
+    stopSizingRows = sizeReservedAdminRows($('#taxonomy-list'));
     const selectPage = $('#taxonomy-select-page');
     if (selectPage) selectPage.checked = current.length > 0 && current.every(item => selectedIds.has(getId(item)));
     $('#taxonomy-bulk-delete').disabled = selectedIds.size === 0;

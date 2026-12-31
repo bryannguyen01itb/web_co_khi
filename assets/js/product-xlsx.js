@@ -1,4 +1,5 @@
 const PRODUCT_HEADERS = [
+  'Mã sản phẩm',
   'Tên sản phẩm*',
   'Mô tả',
   'Giá bán (₫)*',
@@ -7,6 +8,23 @@ const PRODUCT_HEADERS = [
   'Thương hiệu',
   'Xuất xứ',
   'Danh mục (tên, nhiều mục cách nhau bằng |)',
+  'Chỉ bán theo combo (Có/Không)',
+];
+
+const VARIANT_HEADERS = [
+  'Mã sản phẩm*',
+  'Tên biến thể*',
+  'Giá bán (₫)',
+  'Giá nhập (₫)',
+  'Tồn kho',
+];
+
+const COMBO_HEADERS = [
+  'Mã sản phẩm*',
+  'Loại áp dụng',
+  'Tên combo*',
+  'Số lượng*',
+  'Giá combo (₫)*',
 ];
 
 const escapeXml = value => String(value ?? '')
@@ -66,25 +84,35 @@ export function downloadProductTemplate() {
     ['Nhập sản phẩm hàng loạt'],
     ['Điền dữ liệu từ dòng 2 trong tab Sản phẩm. Không đổi tên hoặc xóa hàng tiêu đề.'],
     ['Bắt buộc: Tên sản phẩm và Giá bán lớn hơn 0. Các cột còn lại có thể để trống.'],
+    ['Mã sản phẩm dùng để liên kết biến thể và combo. Nếu để trống, mã sẽ được tạo bằng tên sản phẩm.'],
     ['Danh mục: nhập đúng tên danh mục trên website. Nhiều danh mục cách nhau bằng dấu |.'],
     ['Thương hiệu không bắt buộc. Để trống nếu sản phẩm không có thương hiệu rõ ràng.'],
+    ['Chỉ bán theo combo: nhập Có nếu khách không được mua lẻ; nhập Không hoặc để trống để vẫn bán lẻ.'],
+    ['Tab Biến thể: mỗi dòng là một lựa chọn có giá và tồn kho riêng, ví dụ Cần 30cm.'],
+    ['Tab Combo: mỗi dòng là một mức combo. Nhập đúng tên biến thể ở Loại áp dụng để tạo combo riêng cho biến thể; để trống nếu combo áp dụng cho toàn sản phẩm.'],
+    ['Ví dụ các cột Mã sản phẩm | Loại áp dụng | Tên combo | Số lượng | Giá combo: SRX-001 | Cần 30cm | Combo 3 cần 30cm | 3 | 280000; SRX-001 | Cần 50cm | Combo 3 cần 50cm | 3 | 330000.'],
+    ['Sản phẩm không có biến thể: để trống Loại áp dụng, ví dụ SRX-002 | [trống] | Combo 3 | 3 | 250000.'],
     ['Mẫu này không nhập ảnh. Sau khi nhập sản phẩm, mở trang sửa sản phẩm để thêm ảnh.'],
     ['Giá và tồn kho nhập dạng số, không kèm ký hiệu tiền tệ.'],
     ['Sản phẩm nhập từ mẫu này sẽ được đặt trạng thái Đang bán.'],
     ['Mô tả được nhập dưới dạng văn bản; xuống dòng trong ô được giữ lại.'],
   ];
-  const sheet1 = worksheet([PRODUCT_HEADERS], [28, 54, 18, 18, 12, 22, 20, 42], { filter: true, freezeHeader: true });
-  const sheet2 = worksheet(instructions, [110]);
-  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+  const sheet1 = worksheet([PRODUCT_HEADERS], [18, 28, 54, 18, 18, 12, 22, 20, 42, 28], { filter: true, freezeHeader: true });
+  const sheet2 = worksheet([VARIANT_HEADERS], [18, 28, 18, 18, 12], { filter: true, freezeHeader: true });
+  const sheet3 = worksheet([COMBO_HEADERS], [18, 28, 28, 12, 18], { filter: true, freezeHeader: true });
+  const sheet4 = worksheet(instructions, [110]);
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0 &quot;₫&quot;"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const files = [
     ['[Content_Types].xml', contentTypes],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sản phẩm" sheetId="1" r:id="rId1"/><sheet name="Hướng dẫn" sheetId="2" r:id="rId2"/></sheets></workbook>'],
-    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sản phẩm" sheetId="1" r:id="rId1"/><sheet name="Biến thể" sheetId="2" r:id="rId2"/><sheet name="Combo" sheetId="3" r:id="rId3"/><sheet name="Hướng dẫn" sheetId="4" r:id="rId4"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
     ['xl/styles.xml', styles],
     ['xl/worksheets/sheet1.xml', sheet1],
     ['xl/worksheets/sheet2.xml', sheet2],
+    ['xl/worksheets/sheet3.xml', sheet3],
+    ['xl/worksheets/sheet4.xml', sheet4],
   ];
   const url = URL.createObjectURL(zipStored(files));
   const link = document.createElement('a');
@@ -142,36 +170,94 @@ async function readXlsx(file) {
   const workbookText = files.get('xl/workbook.xml'), relationText = files.get('xl/_rels/workbook.xml.rels');
   if (!workbookText || !relationText) throw new Error('Tệp thiếu workbook hoặc sheet dữ liệu.');
   const workbook = parseXml(workbookText), relations = parseXml(relationText);
-  const firstSheet = descendants(workbook, 'sheet')[0];
-  if (!firstSheet) throw new Error('Không tìm thấy sheet sản phẩm trong Excel.');
-  const relationshipId = firstSheet.getAttribute('r:id') || firstSheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
-  const relationship = descendants(relations, 'Relationship').find(item => item.getAttribute('Id') === relationshipId);
-  if (!relationship) throw new Error('Không tìm thấy liên kết đến sheet sản phẩm.');
-  const target = relationship.getAttribute('Target');
-  const sheetPath = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
-  const sheetText = files.get(sheetPath);
-  if (!sheetText) throw new Error('Không đọc được sheet sản phẩm.');
   const sharedText = files.get('xl/sharedStrings.xml');
   const sharedStrings = sharedText ? descendants(parseXml(sharedText), 'si').map(item => descendants(item, 't').map(text => text.textContent).join('')) : [];
-  const sheet = parseXml(sheetText);
-  const rows = descendants(sheet, 'row').map(row => {
-    const cells = [];
-    for (const cell of children(row, 'c')) {
-      const reference = cell.getAttribute('r') || '';
-      const letters = reference.match(/^[A-Z]+/i)?.[0] || '';
-      let column = 0;
-      for (const character of letters.toUpperCase()) column = column * 26 + character.charCodeAt(0) - 64;
-      column -= 1;
-      const type = cell.getAttribute('t'), value = descendants(cell, 'v')[0]?.textContent ?? '';
-      let text = value;
-      if (type === 's') text = sharedStrings[Number(value)] ?? '';
-      else if (type === 'inlineStr') text = descendants(cell, 't').map(item => item.textContent).join('');
-      else if (type === 'b') text = value === '1' ? 'TRUE' : 'FALSE';
-      cells[column] = text;
-    }
-    return cells;
-  });
-  return rows;
+  const sheets = new Map();
+  for (const sheetElement of descendants(workbook, 'sheet')) {
+    const relationshipId = sheetElement.getAttribute('r:id') || sheetElement.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const relationship = descendants(relations, 'Relationship').find(item => item.getAttribute('Id') === relationshipId);
+    if (!relationship) continue;
+    const target = relationship.getAttribute('Target');
+    const sheetPath = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
+    const sheetText = files.get(sheetPath);
+    if (!sheetText) continue;
+    const sheet = parseXml(sheetText);
+    const rows = descendants(sheet, 'row').map(row => {
+      const cells = [];
+      for (const cell of children(row, 'c')) {
+        const reference = cell.getAttribute('r') || '';
+        const letters = reference.match(/^[A-Z]+/i)?.[0] || '';
+        let column = 0;
+        for (const character of letters.toUpperCase()) column = column * 26 + character.charCodeAt(0) - 64;
+        column -= 1;
+        const type = cell.getAttribute('t'), value = descendants(cell, 'v')[0]?.textContent ?? '';
+        let text = value;
+        if (type === 's') text = sharedStrings[Number(value)] ?? '';
+        else if (type === 'inlineStr') text = descendants(cell, 't').map(item => item.textContent).join('');
+        else if (type === 'b') text = value === '1' ? 'TRUE' : 'FALSE';
+        cells[column] = text;
+      }
+      return cells;
+    });
+    sheets.set(String(sheetElement.getAttribute('name') || '').trim(), rows);
+  }
+  if (!sheets.has('Sản phẩm') && !sheets.size) throw new Error('Không tìm thấy sheet sản phẩm trong Excel.');
+  return sheets;
+}
+
+const rowsToRecords = (rows, expectedHeaders) => {
+  const headerRowIndex = rows.findIndex(row => row.some(value => String(value ?? '').trim()));
+  if (headerRowIndex < 0) return [];
+  const headers = rows[headerRowIndex].map(value => String(value ?? '').trim());
+  const normalized = headers.map(value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim());
+  for (const header of expectedHeaders) {
+    if (!normalized.some(value => value.startsWith(header))) return null;
+  }
+  return rows.slice(headerRowIndex + 1).map((row, index) => {
+    const item = {};
+    headers.forEach((header, column) => { item[header] = row[column] ?? ''; });
+    return { rowNumber: headerRowIndex + index + 2, data: item };
+  }).filter(record => Object.values(record.data).some(value => String(value ?? '').trim()));
+};
+
+async function readNamedXlsx(file) {
+  const sheets = await readXlsx(file);
+  const productRows = sheets.get('Sản phẩm');
+  if (!productRows) throw new Error('Không tìm thấy sheet Sản phẩm trong Excel.');
+  const products = rowsToRecords(productRows, ['ten san pham', 'gia ban']);
+  const variants = rowsToRecords(sheets.get('Biến thể') || [], ['ma san pham', 'ten bien the']);
+  const combos = rowsToRecords(sheets.get('Combo') || [], ['ma san pham', 'loai ap dung', 'ten combo', 'so luong', 'gia combo']);
+  if (!products) throw new Error('Sheet Sản phẩm thiếu cột Tên sản phẩm hoặc Giá bán.');
+  return {
+    products,
+    variants: variants || [],
+    combos: combos || [],
+  };
+}
+
+function legacyRecords(rows) {
+  const headerRowIndex = rows.findIndex(row => row.some(value => String(value ?? '').trim()));
+  if (headerRowIndex < 0) throw new Error('Tệp chưa có hàng tiêu đề.');
+  const headers = rows[headerRowIndex].map(value => String(value ?? '').trim());
+  const normalized = headers.map(value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim());
+  const required = ['ten san pham', 'gia ban'];
+  const nameIndex = normalized.findIndex(value => value.startsWith(required[0]));
+  const priceIndex = normalized.findIndex(value => value.startsWith(required[1]));
+  if (nameIndex < 0 || priceIndex < 0) throw new Error('Không đúng mẫu. Cần có cột Tên sản phẩm và Giá bán (VND). Hãy tải mẫu Excel mới từ trang Sản phẩm.');
+  return rows.slice(headerRowIndex + 1).map((row, index) => {
+    const item = {};
+    headers.forEach((header, column) => { item[header] = row[column] ?? ''; });
+    return { rowNumber: headerRowIndex + index + 2, data: item };
+  }).filter(record => Object.values(record.data).some(value => String(value ?? '').trim()));
+}
+
+export async function parseProductWorkbook(file) {
+  const extension = String(file?.name || '').split('.').pop().toLowerCase();
+  if (extension === 'csv') {
+    return { products: legacyRecords(parseCsv(await file.text())), variants: [], combos: [] };
+  }
+  if (extension !== 'xlsx') throw new Error('Chỉ nhận tệp .xlsx hoặc .csv.');
+  return readNamedXlsx(file);
 }
 
 function parseCsv(text) {
@@ -193,23 +279,4 @@ function parseCsv(text) {
   }
   if (field || row.length) { row.push(field.replace(/\r$/, '')); rows.push(row); }
   return rows;
-}
-
-export async function parseProductWorkbook(file) {
-  const extension = String(file?.name || '').split('.').pop().toLowerCase();
-  const rows = extension === 'csv' ? parseCsv(await file.text()) : extension === 'xlsx' ? await readXlsx(file) : null;
-  if (!rows) throw new Error('Chỉ nhận tệp .xlsx hoặc .csv.');
-  const headerRowIndex = rows.findIndex(row => row.some(value => String(value ?? '').trim()));
-  if (headerRowIndex < 0) throw new Error('Tệp chưa có hàng tiêu đề.');
-  const headers = rows[headerRowIndex].map(value => String(value ?? '').trim());
-  const normalized = headers.map(value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim());
-  const required = ['ten san pham', 'gia ban'];
-  const nameIndex = normalized.findIndex(value => value.startsWith(required[0]));
-  const priceIndex = normalized.findIndex(value => value.startsWith(required[1]));
-  if (nameIndex < 0 || priceIndex < 0) throw new Error('Không đúng mẫu. Cần có cột Tên sản phẩm và Giá bán (VND). Hãy tải mẫu Excel mới từ trang Sản phẩm.');
-  return rows.slice(headerRowIndex + 1).map((row, index) => {
-    const item = {};
-    headers.forEach((header, column) => { item[header] = row[column] ?? ''; });
-    return { rowNumber: headerRowIndex + index + 2, data: item };
-  }).filter(record => Object.values(record.data).some(value => String(value ?? '').trim()));
 }

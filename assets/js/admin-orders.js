@@ -1,9 +1,11 @@
 import{exportVcoOrders}from'./vco-export.js?v=vco-orders-export-20261228-1';
+import{sizeReservedAdminRows}from'./admin-table-sizing.js?v=admin-row-fit-20261231-2';
 export function renderAdminOrders({ view, orders: initialOrders, products: initialProducts, get, set, flushCloudWrites, adminNotice, adminPrompt, formatAdminDate, refreshPendingOrderBadge, registerLiveRenderer, fuzzyMatch, enhanceSelect }) {
   let orders = initialOrders;
   let products = initialProducts;
   let currentPage = 1;
   let pageSize = 10;
+  let stopSizingRows = () => {};
   const selectedOrderIds = new Set();
   const money = value => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)}₫`;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -14,6 +16,7 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
   const $ = selector => view.querySelector(selector);
 
   const draw = () => {
+    stopSizingRows();
     refreshPendingOrderBadge();
     const search = $('#order-search').value.trim();
     const status = $('#order-filter').value;
@@ -27,7 +30,9 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
     $('#order-count').textContent = `${filtered.length} đơn`;
     const visibleOrders = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const statusName = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', awaiting_pickup: 'Chờ lấy hàng', shipping: 'Đang vận chuyển', completed: 'Đã giao', cancelled: 'Đã hủy' };
-    $('#admin-order-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'} orders-table-wrap"><table class="admin-data-table orders-table basic-orders-table ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="orders-select-page" aria-label="Chọn đơn trên trang"></th><th>Mã đơn</th><th>Mã vận đơn</th><th>Thời gian đặt</th><th>Tên khách</th><th>SĐT</th><th>Địa chỉ</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Nguồn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${visibleOrders.map(order => `<tr><td><input type="checkbox" data-order-select="${escape(order.id)}" ${selectedOrderIds.has(String(order.id)) ? 'checked' : ''} aria-label="Chọn đơn ${escape(order.id)}"></td><td><strong>${escape(order.id)}</strong></td><td>${escape(order.trackingNumber || '—')}</td><td>${formatAdminDate(order.createdAt)}</td><td><strong>${escape(order.buyer?.name || 'Khách mua')}</strong></td><td><a href="tel:${escape(order.buyer?.phone || '')}">${escape(order.buyer?.phone || '—')}</a></td><td>${escape([order.buyer?.address, order.buyer?.ward, order.buyer?.district, order.buyer?.city].filter(Boolean).join(', '))}</td><td><div class="admin-table-items">${(order.items || []).map(item => { const product = products.find(entry => String(entry.id) === String(item.productId)); return `<span>${escape(productNameForItem(item))} × ${Number(item.quantity) || 0}</span>`; }).join('')}</div></td><td><strong>${money(order.total)}</strong></td><td>${escape(sourceName(order.source))}</td><td><span class="order-status-text status-${escape(order.status || 'pending')}">${escape(statusName[order.status] || order.status || 'Chờ xác nhận')}</span></td><td><button type="button" class="btn gray order-edit-button" data-edit-order="${escape(order.id)}">Sửa</button></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy đơn phù hợp.</td></tr>'}</tbody></table></div>`;
+    const reservedRows = pageSize === 10 && filtered.length ? Array.from({ length: Math.max(0, 10 - visibleOrders.length) }, () => '<tr class="admin-reserved-row" aria-hidden="true"><td colspan="12"></td></tr>').join('') : '';
+    $('#admin-order-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'} orders-table-wrap"><table class="admin-data-table orders-table basic-orders-table ${pageSize === 10 ? 'reserved-10' : ''} ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="orders-select-page" aria-label="Chọn đơn trên trang"></th><th>Mã đơn</th><th>Mã vận đơn</th><th>Thời gian đặt</th><th>Tên khách</th><th>SĐT</th><th>Địa chỉ</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Nguồn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${visibleOrders.map(order => `<tr><td><input type="checkbox" data-order-select="${escape(order.id)}" ${selectedOrderIds.has(String(order.id)) ? 'checked' : ''} aria-label="Chọn đơn ${escape(order.id)}"></td><td><strong>${escape(order.id)}</strong></td><td>${escape(order.trackingNumber || '—')}</td><td>${formatAdminDate(order.createdAt)}</td><td><strong>${escape(order.buyer?.name || 'Khách mua')}</strong></td><td><a href="tel:${escape(order.buyer?.phone || '')}">${escape(order.buyer?.phone || '—')}</a></td><td>${escape([order.buyer?.address, order.buyer?.ward, order.buyer?.district, order.buyer?.city].filter(Boolean).join(', '))}</td><td><div class="admin-table-items">${(order.items || []).map(item => { const product = products.find(entry => String(entry.id) === String(item.productId)); return `<span>${escape(productNameForItem(item))} × ${Number(item.quantity) || 0}</span>`; }).join('')}</div></td><td><strong>${money(order.total)}</strong></td><td>${escape(sourceName(order.source))}</td><td><span class="order-status-text status-${escape(order.status || 'pending')}">${escape(statusName[order.status] || order.status || 'Chờ xác nhận')}</span></td><td><button type="button" class="btn gray order-edit-button" data-edit-order="${escape(order.id)}">Sửa</button></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy đơn phù hợp.</td></tr>'}${reservedRows}</tbody></table></div>`;
+    stopSizingRows = sizeReservedAdminRows($('#admin-order-list'));
     const selectPage = $('#orders-select-page');
     if (selectPage) selectPage.checked = visibleOrders.length > 0 && visibleOrders.every(order => selectedOrderIds.has(String(order.id)));
     $('#selected-order-count').textContent = `${selectedOrderIds.size} đã chọn`;
@@ -93,13 +98,20 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
       const data = Object.fromEntries(new FormData(form));
       const items = (order.items || []).map((item, index) => {
         const unitPrice = Number(String(form.querySelector(`[data-item-index="${index}"][data-item-price]`)?.value || '').replace(/\D/g, '')) || 0;
-        return { ...item, quantity: Math.max(1, Number(form.querySelector(`[data-item-index="${index}"][data-item-quantity]`)?.value) || 1), unitPrice, wasSale: item.regularPrice == null ? Boolean(item.wasSale) : Number(item.regularPrice) > unitPrice };
+        const quantity = Math.max(1, Number(form.querySelector(`[data-item-index="${index}"][data-item-quantity]`)?.value) || 1);
+        const stockQuantity = quantity * Math.max(1, Number(item.comboQuantity || 1));
+        return { ...item, quantity, stockQuantity, unitPrice, wasSale: item.regularPrice == null ? Boolean(item.wasSale) : Number(item.regularPrice) > unitPrice };
       });
       const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
       const oldQuantities = new Map();
       const nextQuantities = new Map();
-      for (const item of order.items || []) oldQuantities.set(String(item.productId), (oldQuantities.get(String(item.productId)) || 0) + Number(item.quantity || 0));
-      for (const item of items) nextQuantities.set(String(item.productId), (nextQuantities.get(String(item.productId)) || 0) + item.quantity);
+      for (const item of order.items || []) {
+        const units = Number(item.stockQuantity || item.quantity || 0) * (item.stockQuantity ? 1 : Math.max(1, Number(item.comboQuantity || 1)));
+        oldQuantities.set(String(item.productId), (oldQuantities.get(String(item.productId)) || 0) + units);
+      }
+      for (const item of items) {
+        nextQuantities.set(String(item.productId), (nextQuantities.get(String(item.productId)) || 0) + Number(item.stockQuantity || item.quantity || 0));
+      }
       const stockMoves = new Map();
       if (order.status !== 'cancelled') {
         for (const id of new Set([...oldQuantities.keys(), ...nextQuantities.keys()])) {
@@ -121,7 +133,29 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
         const stockDelta = stockMoves.get(id) || 0;
         const soldDelta = (isCounted ? nextQuantities.get(id) || 0 : 0) - (wasCounted ? oldQuantities.get(id) || 0 : 0);
         if (!stockDelta && !soldDelta) return product;
-        return { ...product, stock: Math.max(0, Number(product.stock ?? 10) + stockDelta), sold: Math.max(0, Number(product.sold || 0) + soldDelta), updatedAt: now };
+        const stockProduct = { ...product, stock: Math.max(0, Number(product.stock ?? 10) + stockDelta), sold: Math.max(0, Number(product.sold || 0) + soldDelta), updatedAt: now };
+        if (Array.isArray(product.variants) && product.variants.length) {
+          const oldVariantUnits = new Map();
+          const nextVariantUnits = new Map();
+          for (const item of order.items || []) {
+            if (String(item.productId) !== id) continue;
+            const units = Number(item.stockQuantity || item.quantity || 0) * (item.stockQuantity ? 1 : Math.max(1, Number(item.comboQuantity || 1)));
+            const key = String(item.variantId || '');
+            oldVariantUnits.set(key, (oldVariantUnits.get(key) || 0) + units);
+          }
+          for (const item of items) {
+            if (String(item.productId) !== id) continue;
+            const key = String(item.variantId || '');
+            nextVariantUnits.set(key, (nextVariantUnits.get(key) || 0) + Number(item.stockQuantity || item.quantity || 0));
+          }
+          stockProduct.variants = product.variants.map(variant => {
+            const key = String(variant.id || variant.name);
+            const delta = (oldVariantUnits.get(key) || 0) - (nextVariantUnits.get(key) || 0);
+            return delta ? { ...variant, stock: Math.max(0, Number(variant.stock || 0) + delta) } : variant;
+          });
+          stockProduct.stock = stockProduct.variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0);
+        }
+        return stockProduct;
       });
       const deliveredAt = data.status === 'completed' ? (order.status === 'completed' ? order.deliveredAt || order.updatedAt || now : now) : order.deliveredAt || null;
       const nextOrder = { ...order, buyer: { ...order.buyer, name: data.name.trim(), phone: data.phone.trim(), city: data.city.trim(), district: data.district.trim(), ward: data.ward.trim(), address: data.address.trim(), note: data.note.trim() }, source: data.source, paymentMethod: data.paymentMethod, trackingNumber: data.trackingNumber.trim(), status: data.status, statusHistory, ...(deliveredAt ? { deliveredAt } : {}), shippingFee: Number(String(data.shippingFee || '').replace(/\D/g, '')) || 0, shippingDetails: { ...(order.shippingDetails || {}), weightGrams: Math.max(1, Number(data.weightGrams) || 3000), lengthCm: Math.max(1, Number(data.lengthCm) || 18), widthCm: Math.max(1, Number(data.widthCm) || 10), heightCm: Math.max(1, Number(data.heightCm) || 5), deliveryConfig: [1, 2, 3].includes(Number(data.deliveryConfig)) ? Number(data.deliveryConfig) : 1, codConfig: Number(data.codConfig) === 1 ? 1 : 0, deliveryNote: String(data.deliveryNote || 'Hàng dễ vỡ, xin nhẹ tay').trim() }, items, subtotal, total: subtotal, updatedAt: now };

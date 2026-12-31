@@ -1,10 +1,12 @@
-import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=product-bulk-import-20261229-5';
+import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=admin-combo-only-20261231-4';
+import { sizeReservedAdminRows } from './admin-table-sizing.js?v=admin-row-fit-20261231-2';
 
 export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, deleteProductsFromFirestore, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
   let products = initialProducts;
   let categories = initialCategories;
   let currentPage = 1;
   let pageSize = 10;
+  let stopSizingRows = () => {};
   const selectedIds = new Set();
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const price = value => `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)}₫`;
@@ -28,19 +30,29 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
 
   const importProducts = async file => {
     let rows;
+    let variants = [], combos = [];
     try { rows = await parseProductWorkbook(file); }
     catch (error) { await adminNotice(error.message || 'Không đọc được tệp Excel.', 'Tệp nhập không hợp lệ'); return; }
+    if (rows && !Array.isArray(rows)) {
+      variants = rows.variants || [];
+      combos = rows.combos || [];
+      rows = rows.products || [];
+    }
     const categoryByName = new Map(categories.map(category => [normalize(category.name), category]));
     const validRows = [], issues = [];
     for (const row of rows) {
       const data = row.data;
+      const codeInput = String(field(data, 'Mã sản phẩm') || '').trim();
       const name = String(field(data, 'Tên sản phẩm') || '').trim();
       const regularPrice = parseNumber(field(data, 'Giá bán'), NaN);
       const costInput = field(data, 'Giá nhập');
       const costPrice = parseNumber(costInput, null);
       const stock = parseNumber(field(data, 'Tồn kho'), 0);
+      const comboOnlyValue = normalize(field(data, 'Chỉ bán theo combo'));
+      const comboOnly = ['co', 'true', 'yes', '1', 'bat', 'x'].includes(comboOnlyValue);
       const categoryNames = String(field(data, 'Danh mục') || '').split('|').map(name => name.trim()).filter(Boolean);
       const errors = [];
+      if (comboOnlyValue && !comboOnly && !['khong', 'false', 'no', '0', 'tat'].includes(comboOnlyValue)) errors.push('Chỉ bán theo combo phải là Có hoặc Không');
       if (!name) errors.push('thiếu tên sản phẩm');
       if (!(regularPrice > 0)) errors.push('giá bán phải lớn hơn 0');
       if (!Number.isFinite(stock) || stock < 0) errors.push('tồn kho không hợp lệ');
@@ -48,10 +60,85 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
       const matchedCategories = categoryNames.map(categoryName => categoryByName.get(normalize(categoryName)));
       if (matchedCategories.some(category => !category)) errors.push(`không tìm thấy danh mục: ${categoryNames.filter((_, index) => !matchedCategories[index]).join(', ')}`);
       if (errors.length) { issues.push(`Dòng ${row.rowNumber}: ${errors.join('; ')}`); continue; }
-      validRows.push({ rowNumber: row.rowNumber, name, regularPrice, costPrice, stock, categoryIds: matchedCategories.map(category => category.id), brand: String(field(data, 'Thương hiệu') || '').trim(), origin: String(field(data, 'Xuất xứ') || '').trim(), description: safeDescription(field(data, 'Mô tả')) });
+      const code = codeInput || normalize(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
+      validRows.push({ rowNumber: row.rowNumber, code, name, regularPrice, costPrice, stock, comboOnly, categoryIds: matchedCategories.map(category => category.id), brand: String(field(data, 'Thương hiệu') || '').trim(), origin: String(field(data, 'Xuất xứ') || '').trim(), description: safeDescription(field(data, 'Mô tả')) });
     }
     if (!validRows.length) {
       await adminNotice(`Không có dòng hợp lệ để nhập.${issues.length ? `\n\n${issues.slice(0, 8).join('\n')}${issues.length > 8 ? `\n… và ${issues.length - 8} lỗi khác.` : ''}` : ''}`, 'Chưa có sản phẩm để nhập');
+      return;
+    }
+    const codeCounts = new Map();
+    validRows.forEach(row => codeCounts.set(row.code, (codeCounts.get(row.code) || 0) + 1));
+    let hasDuplicateCode = false;
+    codeCounts.forEach((count, code) => {
+      if (count > 1) {
+        hasDuplicateCode = true;
+        issues.push(`Mã sản phẩm trùng: ${code}`);
+      }
+    });
+    if (hasDuplicateCode) {
+      await adminNotice(`Mã sản phẩm bị trùng trong file. Hãy sửa rồi nhập lại.\n\n${issues.join('\n')}`, 'Không thể nhập Excel');
+      return;
+    }
+    const knownCodes = new Set(validRows.map(row => row.code));
+    const variantsByCode = new Map();
+    for (const record of variants) {
+      const data = record.data;
+      const code = String(field(data, 'Mã sản phẩm') || '').trim();
+      const name = String(field(data, 'Tên biến thể') || '').trim();
+      if (!code || !name) { issues.push(`Dòng biến thể ${record.rowNumber}: thiếu mã sản phẩm hoặc tên biến thể`); continue; }
+      if (!knownCodes.has(code)) { issues.push(`Dòng biến thể ${record.rowNumber}: không tìm thấy mã sản phẩm ${code}`); continue; }
+      const variantPriceInput = String(field(data, 'Giá bán') || '').trim();
+      const variantPrice = variantPriceInput ? parseNumber(variantPriceInput, NaN) : null;
+      const variantCostInput = String(field(data, 'Giá nhập') || '').trim();
+      const variantCostPrice = variantCostInput ? parseNumber(variantCostInput, 0) : 0;
+      const variantStock = parseNumber(field(data, 'Tồn kho'), 0);
+      if (variantPrice !== null && (!(variantPrice > 0))) { issues.push(`Dòng biến thể ${record.rowNumber}: giá biến thể không hợp lệ`); continue; }
+      if (!Number.isFinite(variantCostPrice) || variantCostPrice < 0) { issues.push(`Dòng biến thể ${record.rowNumber}: giá nhập biến thể không hợp lệ`); continue; }
+      if (!Number.isFinite(variantStock) || variantStock < 0) { issues.push(`Dòng biến thể ${record.rowNumber}: tồn kho biến thể không hợp lệ`); continue; }
+      const list = variantsByCode.get(code) || [];
+      list.push({ id: uid(), name, price: variantPrice || 0, costPrice: variantCostPrice, stock: variantStock });
+      variantsByCode.set(code, list);
+    }
+    const combosByCode = new Map();
+    for (const record of combos) {
+      const data = record.data;
+      const code = String(field(data, 'Mã sản phẩm') || '').trim();
+      const variantName = String(field(data, 'Loại áp dụng') || '').trim();
+      const name = String(field(data, 'Tên combo') || '').trim();
+      const quantity = parseNumber(field(data, 'Số lượng'), NaN);
+      const totalPrice = parseNumber(field(data, 'Giá combo'), NaN);
+      if (!code || !name) { issues.push(`Dòng combo ${record.rowNumber}: thiếu mã sản phẩm hoặc tên combo`); continue; }
+      if (!knownCodes.has(code)) { issues.push(`Dòng combo ${record.rowNumber}: không tìm thấy mã sản phẩm ${code}`); continue; }
+      const variantsForCode = variantsByCode.get(code) || [];
+      const matchingVariant = variantName
+        ? variantsForCode.find(variant => String(variant.name) === variantName || String(variant.id) === variantName)
+        : null;
+      if (variantName && !matchingVariant) { issues.push(`Dòng combo ${record.rowNumber}: không tìm thấy loại ${variantName}`); continue; }
+      if (!Number.isInteger(quantity) || quantity < 2) { issues.push(`Dòng combo ${record.rowNumber}: số lượng phải là số nguyên từ 2 trở lên`); continue; }
+      if (!(totalPrice > 0)) { issues.push(`Dòng combo ${record.rowNumber}: giá combo không hợp lệ`); continue; }
+      const list = combosByCode.get(code) || [];
+      const matchingVariantId = matchingVariant?.id || '';
+      if (list.some(item => item.quantity === quantity && (item.variantId || '') === matchingVariantId)) { issues.push(`Dòng combo ${record.rowNumber}: trùng số lượng ${quantity} cho ${matchingVariant?.name || 'toàn sản phẩm'}`); continue; }
+      list.push({ id: uid(), name, quantity, totalPrice, variantId: matchingVariantId, variantName: matchingVariant?.name || '' });
+      combosByCode.set(code, list);
+    }
+    for (let index = validRows.length - 1; index >= 0; index--) {
+      const row = validRows[index];
+      if (!row.comboOnly) continue;
+      const productCombos = combosByCode.get(row.code) || [];
+      const productVariants = variantsByCode.get(row.code) || [];
+      const uncoveredVariants = productVariants.filter(variant => !productCombos.some(combo => !combo.variantId || String(combo.variantId) === String(variant.id)));
+      if (!productCombos.length || uncoveredVariants.length) {
+        const issue = !productCombos.length
+          ? 'chỉ bán theo combo nhưng chưa có combo hợp lệ'
+          : `chưa có combo áp dụng cho loại ${uncoveredVariants.map(variant => variant.name).join(', ')}`;
+        issues.push(`Dòng ${row.rowNumber}: ${issue}`);
+        validRows.splice(index, 1);
+      }
+    }
+    if (!validRows.length) {
+      await adminNotice(`Không có sản phẩm hợp lệ để nhập.${issues.length ? `\n\n${issues.slice(0, 8).join('\n')}${issues.length > 8 ? `\n… và ${issues.length - 8} lỗi khác.` : ''}` : ''}`, 'Chưa có sản phẩm để nhập');
       return;
     }
     const issueSummary = issues.length ? `\n\nBỏ qua ${issues.length} dòng lỗi:\n${issues.slice(0, 6).join('\n')}${issues.length > 6 ? `\n… và ${issues.length - 6} lỗi khác.` : ''}` : '';
@@ -59,7 +146,45 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     const stopBusy = adminBusy(`Đang nhập 0/${validRows.length} sản phẩm…`);
     try {
       const now = new Date().toISOString();
-      const added = validRows.map(row => ({ id: uid(), name: row.name, slug: normalize(row.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), brand: row.brand, origin: row.origin, price: row.regularPrice, costPrice: row.costPrice, salePrice: 0, saleEnabled: false, stock: row.stock, image: '', gallery: [], gallerySlots: [], status: 'published', categories: row.categoryIds, description: row.description, createdAt: now, updatedAt: now }));
+      const added = validRows.map(row => {
+        const variants = (variantsByCode.get(row.code) || []).map(variant => ({
+          ...variant,
+          price: variant.price || row.regularPrice,
+        }));
+        const stock = variants.length
+          ? variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0)
+          : row.stock;
+        const displayPrice = variants.length
+          ? Math.min(...variants.map(variant => Number(variant.price) || row.regularPrice))
+          : row.regularPrice;
+        const displayCost = variants.length
+          ? Math.min(...variants.map(variant => Number(variant.costPrice) || 0))
+          : row.costPrice;
+        return {
+          id: uid(),
+          sku: row.code,
+          name: row.name,
+          slug: normalize(row.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+          brand: row.brand,
+          origin: row.origin,
+          price: displayPrice,
+          costPrice: displayCost,
+          salePrice: 0,
+          saleEnabled: false,
+          comboOnly: row.comboOnly,
+          stock,
+          variants,
+          quantityPricing: combosByCode.get(row.code) || [],
+          image: '',
+          gallery: [],
+          gallerySlots: [],
+          status: 'published',
+          categories: row.categoryIds,
+          description: row.description,
+          createdAt: now,
+          updatedAt: now,
+        };
+      });
       products = [...products, ...added];
       set('products', products);
       await flushCloudWrites();
@@ -107,6 +232,7 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
   };
 
   const draw = () => {
+    stopSizingRows();
     const term = $('#q').value.trim().toLocaleLowerCase('vi');
     const categoryId = $('#product-category-filter').value;
     const filtered = products.filter(product => fuzzyMatch(term, `${product.name} ${product.brand || ''} ${product.origin || ''} ${(product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name || '').join(' ')}`) && (!categoryId || (product.categories || []).some(id => String(id) === categoryId))).slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
@@ -114,7 +240,9 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     currentPage = Math.min(currentPage, pages);
     $('#product-count').textContent = `${filtered.length} sản phẩm`;
     const current = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-    $('#product-admin-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="admin-data-table products-table ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="product-select-page" aria-label="Chọn toàn bộ sản phẩm trên trang"></th><th>Ảnh</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Giá nhập</th><th>Thương hiệu / xuất xứ</th><th>Danh mục</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${current.map(product => `<tr><td><input type="checkbox" data-product-select="${escape(product.id)}" ${selectedIds.has(String(product.id)) ? 'checked' : ''} aria-label="Chọn ${escape(product.name)}"></td><td><img class="admin-table-product-image" src="${escape(product.image || '')}" alt="${escape(product.name)}"></td><td><strong>${escape(product.name)}</strong>${isSaleProduct(product) ? `<small class="admin-table-subtext">Sale ${Math.round((Number(product.price) - Number(product.salePrice)) / Number(product.price) * 100)}% OFF</small>` : ''}</td><td>${price(product.price)}</td><td>${product.costPrice == null ? '—' : price(product.costPrice)}</td><td>${escape(product.brand || '—')}${product.origin ? `<small class="admin-table-subtext">Xuất xứ: ${escape(product.origin)}</small>` : ''}</td><td>${escape((product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name).filter(Boolean).join(' · ') || '—')}</td><td>${formatAdminDate(product.createdAt)}</td><td>${formatAdminDate(product.updatedAt || product.createdAt)}</td><td>${Number(product.stock ?? 0)}</td><td><span class="status-pill ${product.status === 'published' ? 'published' : 'draft'}">${product.status === 'published' ? 'Đang bán' : 'Bản nháp'}</span></td><td><div class="product-row-actions"><select class="admin-product-action" data-product-action="${escape(product.id)}" aria-label="Thao tác với ${escape(product.name)}"><option value="">•••</option><option value="edit">Sửa</option><option value="copy">Nhân bản</option><option value="hide">${product.status === 'published' ? 'Ẩn sản phẩm' : 'Đăng sản phẩm'}</option><option value="delete">Xóa</option></select></div></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy sản phẩm.</td></tr>'}</tbody></table></div>`;
+    const reservedRows = pageSize === 10 && filtered.length ? Array.from({ length: Math.max(0, 10 - current.length) }, () => '<tr class="admin-reserved-row" aria-hidden="true"><td colspan="12"></td></tr>').join('') : '';
+    $('#product-admin-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="admin-data-table products-table ${pageSize === 10 ? 'reserved-10' : ''} ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><input type="checkbox" id="product-select-page" aria-label="Chọn toàn bộ sản phẩm trên trang"></th><th>Ảnh</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Giá nhập</th><th>Thương hiệu / xuất xứ</th><th>Danh mục</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${current.map(product => `<tr><td><input type="checkbox" data-product-select="${escape(product.id)}" ${selectedIds.has(String(product.id)) ? 'checked' : ''} aria-label="Chọn ${escape(product.name)}"></td><td><img class="admin-table-product-image" src="${escape(product.image || '')}" alt="${escape(product.name)}"></td><td><strong>${escape(product.name)}</strong>${isSaleProduct(product) ? `<small class="admin-table-subtext">Sale ${Math.round((Number(product.price) - Number(product.salePrice)) / Number(product.price) * 100)}% OFF</small>` : ''}</td><td>${price(product.price)}</td><td>${product.costPrice == null ? '—' : price(product.costPrice)}</td><td>${escape(product.brand || '—')}${product.origin ? `<small class="admin-table-subtext">Xuất xứ: ${escape(product.origin)}</small>` : ''}</td><td>${escape((product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name).filter(Boolean).join(' · ') || '—')}</td><td>${formatAdminDate(product.createdAt)}</td><td>${formatAdminDate(product.updatedAt || product.createdAt)}</td><td>${Number(product.stock ?? 0)}</td><td><span class="status-pill ${product.status === 'published' ? 'published' : 'draft'}">${product.status === 'published' ? 'Đang bán' : 'Bản nháp'}</span></td><td><div class="product-row-actions"><select class="admin-product-action" data-product-action="${escape(product.id)}" aria-label="Thao tác với ${escape(product.name)}"><option value="">•••</option><option value="edit">Sửa</option><option value="copy">Nhân bản</option><option value="hide">${product.status === 'published' ? 'Ẩn sản phẩm' : 'Đăng sản phẩm'}</option><option value="delete">Xóa</option></select></div></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy sản phẩm.</td></tr>'}${reservedRows}</tbody></table></div>`;
+    stopSizingRows = sizeReservedAdminRows($('#product-admin-list'));
     const slots = pages <= 5 ? Array.from({ length: pages }, (_, index) => index + 1) : [...new Set([1, Math.max(2, currentPage - 1), currentPage, Math.min(pages - 1, currentPage + 1), pages])].sort((a, b) => a - b);
     let previous = 0;
     $('#product-pagination').innerHTML = `<button class="btn gray pagination-arrow" data-prod-step="-1" ${currentPage === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${slots.map(number => { const gap = number - previous > 1 ? '<span class="pagination-ellipsis">…</span>' : ''; previous = number; return gap + `<button class="btn gray pagination-number ${number === currentPage ? 'current' : ''}" data-prod-page="${number}" ${number === currentPage ? 'aria-current="page"' : ''}>${number}</button>`; }).join('')}<button class="btn gray pagination-arrow" data-prod-step="1" ${currentPage === pages ? 'disabled' : ''} aria-label="Trang sau">›</button>`;
