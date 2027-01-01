@@ -1,4 +1,5 @@
 import { sizeReservedAdminRows } from './admin-table-sizing.js?v=admin-row-fit-20261231-2';
+import { adminActionIcons, adminTableFooterMarkup, adminTableToolsMarkup, renderAdminActiveFilters } from './components/admin-table-tools.js?v=admin-table-tools-20270101-10';
 
 export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWrites, adminNotice, adminPrompt, formatAdminDate, registerLiveRenderer, fuzzyMatch = (query, text) => String(text ?? '').toLocaleLowerCase('vi').includes(String(query ?? '').toLocaleLowerCase('vi')) }) {
   const isCategory = kind === 'categories';
@@ -18,7 +19,10 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
     ? products.filter(product => (product.categories || []).some(id => String(id) === String(item.id))).length
     : products.filter(product => String(product.brand || '') === String(item)).length;
 
-  view.innerHTML = `<div class="admin-list-toolbar synced-list-toolbar taxonomy-toolbar"><ui-search id="taxonomy-search" type="search" placeholder="Tìm ${title}"></ui-search><ui-select id="taxonomy-page-size" aria-label="Số ${title} mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></ui-select><ui-button type="button" class="btn gray" id="taxonomy-clear-filters">Xóa tất cả lọc</ui-button><span id="taxonomy-count"></span><ui-button type="button" class="btn" id="taxonomy-add">+ Thêm ${titleCase.toLocaleLowerCase('vi')}</ui-button><ui-button type="button" class="btn red" id="taxonomy-bulk-delete" disabled>Xóa nhiều</ui-button></div><div id="taxonomy-list"></div><div class="products-table-footer"><span id="taxonomy-summary"></span><div id="taxonomy-pagination" class="inline-pagination products-pagination"></div></div>`;
+  view.innerHTML = `${adminTableToolsMarkup({
+    actions: `<ui-button type="button" class="btn" id="taxonomy-add">${adminActionIcons.add}<span>Thêm ${titleCase.toLocaleLowerCase('vi')}</span></ui-button><ui-button type="button" class="btn red" id="taxonomy-bulk-delete" disabled>${adminActionIcons.delete}<span data-action-label>Xóa nhiều</span></ui-button>`,
+    filters: `<ui-search id="taxonomy-search" type="search" placeholder="Tìm ${title}"></ui-search><span id="taxonomy-count"></span><ui-button type="button" class="btn gray" id="taxonomy-clear-filters" hidden>Xóa tất cả lọc</ui-button>`,
+  })}<div id="taxonomy-list"></div>${adminTableFooterMarkup({ summaryId: 'taxonomy-summary', pageSizeId: 'taxonomy-page-size', pageSizeLabel: `Số ${title} mỗi trang`, paginationId: 'taxonomy-pagination' })}`;
   const $ = selector => view.querySelector(selector);
 
   const draw = () => {
@@ -31,6 +35,7 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     page = Math.min(page, pages);
     $('#taxonomy-count').textContent = `${filtered.length} ${title}`;
+    renderAdminActiveFilters(view, [{ selector: '#taxonomy-search', label: `Tên ${title}` }]);
     const current = filtered.slice((page - 1) * pageSize, page * pageSize);
     const reservedRows = pageSize === 10 && filtered.length ? Array.from({ length: Math.max(0, 10 - current.length) }, () => '<tr class="admin-reserved-row" aria-hidden="true"><td colspan="6"></td></tr>').join('') : '';
     $('#taxonomy-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="ui-table ui-component admin-data-table taxonomy-table ${pageSize === 10 ? 'reserved-10' : ''} ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><ui-toggle type="checkbox" id="taxonomy-select-page" aria-label="Chọn ${title} trên trang"></ui-toggle></th><th>${titleCase}</th><th>Sản phẩm</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Thao tác</th></tr></thead><tbody>${current.map(item => { const id = getId(item); const name = getName(item); const dates = isCategory ? item : metadata[name] || {}; return `<tr><td><ui-toggle type="checkbox" data-taxonomy-select="${escape(id)}" ${selectedIds.has(id) ? 'checked' : ''} aria-label="Chọn ${escape(name)}"></ui-toggle></td><td><strong>${escape(name)}</strong></td><td>${productCount(item)}</td><td>${formatAdminDate(dates.createdAt)}</td><td>${formatAdminDate(dates.updatedAt || dates.createdAt)}</td><td><div class="taxonomy-actions"><ui-button type="button" class="btn gray" data-taxonomy-edit="${escape(id)}">Sửa</ui-button><ui-button type="button" class="btn red" data-taxonomy-delete="${escape(id)}">Xóa</ui-button></div></td></tr>`; }).join('') || `<tr class="table-empty-row"><td colspan="6">Chưa có ${title} phù hợp.</td></tr>`}${reservedRows}</tbody></table></div>`;
@@ -38,7 +43,7 @@ export function renderAdminTaxonomies({ kind, view, get, set, uid, flushCloudWri
     const selectPage = $('#taxonomy-select-page');
     if (selectPage) selectPage.checked = current.length > 0 && current.every(item => selectedIds.has(getId(item)));
     $('#taxonomy-bulk-delete').disabled = selectedIds.size === 0;
-    $('#taxonomy-bulk-delete').textContent = selectedIds.size ? `Xóa nhiều (${selectedIds.size})` : 'Xóa nhiều';
+    $('#taxonomy-bulk-delete').querySelector('[data-action-label]').textContent = selectedIds.size ? `Xóa nhiều (${selectedIds.size})` : 'Xóa nhiều';
     const slots = pages <= 5 ? Array.from({ length: pages }, (_, index) => index + 1) : [...new Set([1, Math.max(2, page - 1), page, Math.min(pages - 1, page + 1), pages])].sort((a, b) => a - b);
     let previous = 0;
     $('#taxonomy-pagination').innerHTML = `<ui-button class="btn gray pagination-arrow" data-taxonomy-step="-1" ${page === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</ui-button>${slots.map(number => { const gap = number - previous > 1 ? '<span class="pagination-ellipsis">…</span>' : ''; previous = number; return gap + `<ui-button class="btn gray pagination-number ${number === page ? 'current' : ''}" data-taxonomy-page="${number}" ${number === page ? 'aria-current="page"' : ''}>${number}</ui-button>`; }).join('')}<ui-button class="btn gray pagination-arrow" data-taxonomy-step="1" ${page === pages ? 'disabled' : ''} aria-label="Trang sau">›</ui-button>`;

@@ -297,7 +297,9 @@ body[data-admin="brands"] .brands-table .admin-table-edit {
 @media (max-width:760px) {
   .admin-main { width:100%; margin-left:0; padding:var(--ad-space-2) var(--ad-space-3) var(--ad-space-5); }
   .side {
-    width:100%;
+    width:auto;
+    z-index:40;
+    max-height:calc(100dvh - 78px);
     padding:var(--ad-space-2) var(--ad-space-3);
     border-right:0;
     border-bottom:1px solid var(--ad-border);

@@ -3092,3 +3092,61 @@ body[data-page="checkout"] .checkout-district-field[hidden] { display: none !imp
     display: none;
   }
 }
+
+body[data-page="product"] .detail-inline-quantity {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  body[data-page="product"] .detail-inline-quantity {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 8px;
+    border: 1px solid #dedede;
+    border-radius: 999px;
+    background: #f1f1f1;
+    color: #111;
+  }
+
+  body[data-page="product"] .product-sticky-actions .detail-inline-quantity button {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #111;
+    box-shadow: none;
+    font-size: 22px !important;
+    line-height: 1;
+  }
+
+  body[data-page="product"] .detail-inline-quantity output {
+    min-width: 2ch;
+    color: #111;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  body[data-page="product"] .detail-inline-quantity button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+@media (max-width: 900px) {
+  body[data-page="product"] .product-sticky-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -2,6 +2,7 @@ import { upgradeLightDOM } from './components/admin.js?v=ui-components-20261231-
 import { cacheSet } from './cache.js?v=firestore-reads-fix-20270101-1';
 import { downloadProductTemplate, parseProductWorkbook } from './product-xlsx.js?v=admin-unit-cost-20270101-1';
 import { sizeReservedAdminRows } from './admin-table-sizing.js?v=admin-row-fit-20261231-2';
+import { adminActionIcons, adminTableFooterMarkup, adminTableToolsMarkup, clearAdminMultiFilters, getAdminMultiFilterValues, renderAdminActiveFilters, renderAdminMultiFilter, updateAdminMultiFilterOptions } from './components/admin-table-tools.js?v=admin-table-tools-20270101-10';
 
 export function renderAdminProducts({ view, products: initialProducts, categories: initialCategories, get, set, uid, flushCloudWrites, deleteProductsFromFirestore, adminPrompt, adminNotice, adminBusy, formatAdminDate, fuzzyMatch, productCloudinaryIds, deleteCloudinaryProductImages, registerLiveRenderer, enhanceSelect }) {
   let products = initialProducts;
@@ -16,7 +17,22 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
   const isSaleProduct = product => saleEnabled(product);
   const $ = selector => view.querySelector(selector);
 
-  view.innerHTML = `<div class="admin-list-toolbar product-list-toolbar"><ui-search id="q" type="search" placeholder="Tìm sản phẩm..."></ui-search><ui-select id="product-category-filter"><option value="">Mọi danh mục</option>${categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join('')}</ui-select><ui-select id="product-page-size" aria-label="Số sản phẩm mỗi trang"><option value="10">10 / trang</option><option value="20">20 / trang</option><option value="50">50 / trang</option></ui-select><ui-button type="button" class="btn gray" id="product-clear-filters">Xóa tất cả lọc</ui-button><span id="product-count"></span><div class="product-import-actions"><ui-button type="button" class="btn gray" id="product-download-template">Tải mẫu Excel</ui-button><ui-button type="button" class="btn gray" id="product-import-file-button">Nhập Excel</ui-button><ui-input id="product-import-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></ui-input></div><ui-button type="button" class="btn" id="product-add">+ Thêm sản phẩm</ui-button><ui-button type="button" class="btn red" id="product-bulk-delete" disabled>Xóa đã chọn</ui-button></div><section id="product-admin-list" class="product-admin-list"></section><div class="products-table-footer"><span id="product-page-summary"></span><div id="product-pagination" class="inline-pagination products-pagination"></div></div>`;
+  view.innerHTML = `${adminTableToolsMarkup({
+    actions: `<div class="admin-table-action-group product-import-actions"><ui-button type="button" class="btn gray" id="product-download-template">${adminActionIcons.download}<span>Tải mẫu Excel</span></ui-button><ui-button type="button" class="btn gray" id="product-import-file-button">${adminActionIcons.upload}<span>Nhập Excel</span></ui-button><ui-input id="product-import-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></ui-input></div><ui-button type="button" class="btn" id="product-add">${adminActionIcons.add}<span>Thêm sản phẩm</span></ui-button><ui-button type="button" class="btn red" id="product-bulk-delete" disabled>${adminActionIcons.delete}<span data-action-label>Xóa đã chọn</span></ui-button>`,
+    filters: `<ui-search id="q" type="search" placeholder="Tìm tên hoặc mã sản phẩm"></ui-search><div data-admin-filter-slot="product-category-filter"></div><div data-admin-filter-slot="product-brand-filter"></div><div data-admin-filter-slot="product-origin-filter"></div><span id="product-count"></span><ui-button type="button" class="btn gray" id="product-clear-filters" hidden>Xóa tất cả lọc</ui-button>`,
+  })}<section id="product-admin-list" class="product-admin-list"></section>${adminTableFooterMarkup({ summaryId: 'product-page-summary', pageSizeId: 'product-page-size', pageSizeLabel: 'Số sản phẩm mỗi trang', paginationId: 'product-pagination' })}`;
+  const optionsFromValues = values => [...new Set(values.map(value => String(value || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'vi'))
+    .map(value => ({ value, label: value }));
+  const refreshProductFilterOptions = () => {
+    updateAdminMultiFilterOptions(view, 'product-category-filter', categories.map(category => ({ value: category.id, label: category.name })));
+    updateAdminMultiFilterOptions(view, 'product-brand-filter', optionsFromValues(products.map(product => product.brand)));
+    updateAdminMultiFilterOptions(view, 'product-origin-filter', optionsFromValues(products.map(product => product.origin)));
+  };
+  const onMultiFilterChange = () => { currentPage = 1; draw(); };
+  renderAdminMultiFilter(view, { id: 'product-category-filter', label: 'Danh mục', options: categories.map(category => ({ value: category.id, label: category.name })), onChange: onMultiFilterChange });
+  renderAdminMultiFilter(view, { id: 'product-brand-filter', label: 'Thương hiệu', options: optionsFromValues(products.map(product => product.brand)), onChange: onMultiFilterChange });
+  renderAdminMultiFilter(view, { id: 'product-origin-filter', label: 'Xuất xứ', options: optionsFromValues(products.map(product => product.origin)), onChange: onMultiFilterChange });
   $('#product-import-file').style.setProperty('display', 'none', 'important');
 
   const normalize = value => String(value ?? '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
@@ -252,11 +268,23 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
   const draw = () => {
     stopSizingRows();
     const term = $('#q').value.trim().toLocaleLowerCase('vi');
-    const categoryId = $('#product-category-filter').value;
-    const filtered = products.filter(product => fuzzyMatch(term, `${product.name} ${product.brand || ''} ${product.origin || ''} ${(product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name || '').join(' ')}`) && (!categoryId || (product.categories || []).some(id => String(id) === categoryId))).slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+    const categoryIds = getAdminMultiFilterValues(view, 'product-category-filter');
+    const brands = getAdminMultiFilterValues(view, 'product-brand-filter');
+    const origins = getAdminMultiFilterValues(view, 'product-origin-filter');
+    const filtered = products.filter(product => fuzzyMatch(term, `${product.name} ${product.sku || ''}`)
+      && (!categoryIds.length || categoryIds.some(id => (product.categories || []).some(productCategoryId => String(productCategoryId) === id)))
+      && (!brands.length || brands.includes(String(product.brand || '')))
+      && (!origins.length || origins.includes(String(product.origin || ''))))
+      .slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
     const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
     currentPage = Math.min(currentPage, pages);
     $('#product-count').textContent = `${filtered.length} sản phẩm`;
+    renderAdminActiveFilters(view, [
+      { selector: '#q', label: 'Từ khóa' },
+      { multiSelector: '[data-admin-multi-filter="product-category-filter"]', label: 'Danh mục' },
+      { multiSelector: '[data-admin-multi-filter="product-brand-filter"]', label: 'Thương hiệu' },
+      { multiSelector: '[data-admin-multi-filter="product-origin-filter"]', label: 'Xuất xứ' },
+    ]);
     const current = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const reservedRows = pageSize === 10 && filtered.length ? Array.from({ length: Math.max(0, 10 - current.length) }, () => '<tr class="admin-reserved-row" aria-hidden="true"><td colspan="12"></td></tr>').join('') : '';
     $('#product-admin-list').innerHTML = `<div class="admin-table-wrap ${filtered.length ? '' : 'is-empty'}"><table class="ui-table ui-component admin-data-table products-table ${pageSize === 10 ? 'reserved-10' : ''} ${filtered.length ? '' : 'is-empty'}"><thead><tr><th><ui-toggle type="checkbox" id="product-select-page" aria-label="Chọn toàn bộ sản phẩm trên trang"></ui-toggle></th><th>Ảnh</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Giá nhập / 1 SP</th><th>Thương hiệu / xuất xứ</th><th>Danh mục</th><th>Thêm lúc</th><th>Sửa lúc</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${current.map(product => `<tr><td><ui-toggle type="checkbox" data-product-select="${escape(product.id)}" ${selectedIds.has(String(product.id)) ? 'checked' : ''} aria-label="Chọn ${escape(product.name)}"></ui-toggle></td><td><img class="admin-table-product-image" src="${escape(product.image || '')}" alt="${escape(product.name)}"></td><td><strong>${escape(product.name)}</strong>${isSaleProduct(product) ? `<small class="admin-table-subtext">Sale ${Math.round((Number(product.price) - Number(product.salePrice)) / Number(product.price) * 100)}% OFF</small>` : ''}</td><td>${price(product.price)}</td><td>${product.costPrice == null ? '—' : price(product.costPrice)}</td><td>${escape(product.brand || '—')}${product.origin ? `<small class="admin-table-subtext">Xuất xứ: ${escape(product.origin)}</small>` : ''}</td><td>${escape((product.categories || []).map(id => categories.find(category => String(category.id) === String(id))?.name).filter(Boolean).join(' · ') || '—')}</td><td>${formatAdminDate(product.createdAt)}</td><td>${formatAdminDate(product.updatedAt || product.createdAt)}</td><td>${Number(product.stock ?? 0)}</td><td><span class="status-pill ${product.status === 'published' ? 'published' : 'draft'}">${product.status === 'published' ? 'Đang bán' : 'Bản nháp'}</span></td><td><div class="product-row-actions"><ui-select class="admin-product-action" data-product-action="${escape(product.id)}" aria-label="Thao tác với ${escape(product.name)}"><option value="">•••</option><option value="edit">Sửa</option><option value="copy">Nhân bản</option><option value="hide">${product.status === 'published' ? 'Ẩn sản phẩm' : 'Đăng sản phẩm'}</option><option value="delete">Xóa</option></ui-select></div></td></tr>`).join('') || '<tr class="table-empty-row"><td colspan="12">Không tìm thấy sản phẩm.</td></tr>'}${reservedRows}</tbody></table></div>`;
@@ -269,7 +297,7 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     const selectPage = $('#product-select-page');
     if (selectPage) selectPage.checked = current.length > 0 && current.every(product => selectedIds.has(String(product.id)));
     $('#product-bulk-delete').disabled = selectedIds.size === 0;
-    $('#product-bulk-delete').textContent = selectedIds.size ? `Xóa đã chọn (${selectedIds.size})` : 'Xóa đã chọn';
+    $('#product-bulk-delete').querySelector('[data-action-label]').textContent = selectedIds.size ? `Xóa đã chọn (${selectedIds.size})` : 'Xóa đã chọn';
     view.querySelectorAll('[data-product-action]').forEach(enhanceSelect);
   };
 
@@ -305,9 +333,8 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     if (file) void importProducts(file);
   };
   $('#q').oninput = () => { currentPage = 1; draw(); };
-  $('#product-category-filter').onchange = () => { currentPage = 1; draw(); };
   $('#product-page-size').onchange = () => { pageSize = Number($('#product-page-size').value) || 10; currentPage = 1; draw(); };
-  $('#product-clear-filters').onclick = () => { $('#q').value = ''; $('#product-category-filter').value = ''; $('#product-page-size').value = '10'; pageSize = 10; currentPage = 1; view.querySelectorAll('#product-category-filter,#product-page-size').forEach(select => { const wrapper = select.closest('.admin-select'); if (wrapper) { wrapper.querySelector('.admin-select-trigger span').textContent = select.options[select.selectedIndex]?.textContent || ''; wrapper.querySelectorAll('.admin-select-option').forEach((option, index) => option.setAttribute('aria-selected', String(index === select.selectedIndex))); } }); draw(); };
+  $('#product-clear-filters').onclick = () => { $('#q').value = ''; clearAdminMultiFilters(view); $('#product-page-size').value = '10'; pageSize = 10; currentPage = 1; const select = $('#product-page-size'), wrapper = select.closest('.admin-select'); if (wrapper) { wrapper.querySelector('.admin-select-trigger span').textContent = select.options[select.selectedIndex]?.textContent || ''; wrapper.querySelectorAll('.admin-select-option').forEach((option, index) => option.setAttribute('aria-selected', String(index === select.selectedIndex))); } draw(); };
   view.onchange = event => {
     if (event.target.id === 'product-select-page') {
       view.querySelectorAll('[data-product-select]').forEach(input => { if (event.target.checked) selectedIds.add(input.dataset.productSelect); else selectedIds.delete(input.dataset.productSelect); });
@@ -347,7 +374,7 @@ export function renderAdminProducts({ view, products: initialProducts, categorie
     if (step) { currentPage += Number(step.dataset.prodStep); draw(); }
   };
   draw();
-  registerLiveRenderer('products', () => { products = get('products', []); draw(); });
-  registerLiveRenderer('categories', () => { categories = get('categories', []); const filter = $('#product-category-filter'); const selected = filter.value; if (filter.parentElement?.classList.contains('admin-select')) filter.parentElement.replaceWith(filter); filter.innerHTML = '<option value="">Mọi danh mục</option>' + categories.map(category => `<option value="${escape(category.id)}">${escape(category.name)}</option>`).join(''); filter.value = selected; enhanceSelect(filter); draw(); });
-  registerLiveRenderer('brands', () => { draw(); });
+  registerLiveRenderer('products', () => { products = get('products', []); refreshProductFilterOptions(); draw(); });
+  registerLiveRenderer('categories', () => { categories = get('categories', []); refreshProductFilterOptions(); draw(); });
+  registerLiveRenderer('brands', () => { refreshProductFilterOptions(); draw(); });
 }

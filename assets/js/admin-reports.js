@@ -8,6 +8,49 @@ export function renderAdminReports({view,get,set,flushCloudWrites,adminNotice,fo
   const dateLabel=value=>value?new Date(value).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—';
   let selectedMonth=monthKey(new Date());
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const monthLabels=Array.from({length:12},(_,index)=>`Tháng ${index+1}`);
+  let calendarYear=Number(selectedMonth.slice(0,4));
+  const reportMonthPickerMarkup=()=>{
+    const [year,month]=selectedMonth.split('-');
+    calendarYear=Number(year)||new Date().getFullYear();
+    const currentMonth=monthKey(new Date());
+    return `<div class="report-month-picker">
+      <input id="report-month" type="hidden" value="${escape(selectedMonth)}">
+      <button type="button" class="report-month-trigger" id="report-month-toggle" aria-label="Tháng báo cáo: ${monthLabels[Number(month)-1]}, ${year}" aria-haspopup="dialog" aria-expanded="false" aria-controls="report-month-popover">
+        <svg class="report-month-trigger-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/></svg>
+        <span class="report-month-trigger-copy"><strong>${monthLabels[Number(month)-1]} · ${year}</strong><small>Chọn tháng báo cáo</small></span>
+        <svg class="report-month-trigger-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      </button>
+      <div class="report-month-popover" id="report-month-popover" role="dialog" aria-label="Chọn tháng báo cáo" hidden>
+        <div class="report-month-picker-heading"><div><span>CHỌN THÁNG</span><strong id="report-calendar-year">${calendarYear}</strong></div><div class="report-year-switcher">
+          <button type="button" data-report-year-step="-1" aria-label="Năm trước"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+          <button type="button" data-report-year-step="1" aria-label="Năm sau"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+        </div></div>
+        <div class="report-month-grid" role="group" aria-label="Các tháng trong năm">${monthLabels.map((label,index)=>{const value=String(index+1).padStart(2,'0'),selected=selectedMonth===`${String(calendarYear).padStart(4,'0')}-${value}`,today=currentMonth===`${String(calendarYear).padStart(4,'0')}-${value}`;return `<button type="button" data-report-calendar-month="${value}" class="${selected?'is-selected':''} ${today?'is-current':''}" aria-pressed="${selected}" ${today?'aria-current="date"':''} aria-label="${label} năm ${calendarYear}">${label.replace('Tháng ','Thg ')}</button>`}).join('')}</div>
+        <div class="report-month-picker-footer"><span>Báo cáo được tổng hợp theo tháng</span><button type="button" data-report-current-month>Tháng này</button></div>
+      </div>
+    </div>`;
+  };
+  const updateCalendarMonths=()=>{
+    const yearLabel=$('#report-calendar-year');
+    if(yearLabel)yearLabel.textContent=String(calendarYear);
+    view.querySelectorAll('[data-report-calendar-month]').forEach(button=>{
+      const month=button.dataset.reportCalendarMonth;
+      const value=`${String(calendarYear).padStart(4,'0')}-${month}`;
+      const selected=value===selectedMonth,today=value===monthKey(new Date());
+      button.classList.toggle('is-selected',selected);
+      button.classList.toggle('is-current',today);
+      button.setAttribute('aria-pressed',String(selected));
+      if(today)button.setAttribute('aria-current','date');
+      else button.removeAttribute('aria-current');
+    });
+  };
+  const setMonthPickerOpen=open=>{
+    const popover=$('#report-month-popover'),toggle=$('#report-month-toggle');
+    if(!popover||!toggle)return;
+    popover.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+  };
   const monthOrders=()=>get('orders',[]).filter(order=>monthKey(order.createdAt)===selectedMonth);
   const currentReport=()=>reports.find(report=>report.month===selectedMonth)||{month:selectedMonth,tiktokAdSpend:0,facebookAdSpend:0};
   const cash=value=>new Intl.NumberFormat('vi-VN').format(Number(value)||0)+'₫';
@@ -33,15 +76,15 @@ export function renderAdminReports({view,get,set,flushCloudWrites,adminNotice,fo
     const orderRevenue=completedTotals.net;
     const adSpend=Number(report.facebookAdSpend||0);
     const netRevenue=orderRevenue-adSpend;
-    view.innerHTML=`<div class="report-toolbar panel"><label class="field"><span>Tháng báo cáo</span><ui-input id="report-month" type="month" value="${escape(selectedMonth)}"></ui-input></label><ui-button type="button" class="btn" id="report-export">Xuất báo cáo Excel</ui-button></div>
+    view.innerHTML=`<div class="report-toolbar panel"><div class="field report-month-field"><span>Tháng báo cáo</span>${reportMonthPickerMarkup()}</div><ui-button type="button" class="btn" id="report-export">Xuất báo cáo Excel</ui-button></div>
       <div class="report-summary-grid">
         <article class="report-summary-card"><span>Đơn đặt trong tháng</span><strong>${orders.length}</strong><small>Tất cả nguồn · theo ngày tạo đơn</small></article>
         <article class="report-summary-card"><span>Đơn đã giao</span><strong>${completed.length}</strong><small>Tất cả nguồn · theo ngày chuyển sang Đã giao</small></article>
         <article class="report-summary-card"><span>Lãi đơn đã giao</span><strong>${cash(orderRevenue)}</strong><small>Đã trừ giá vốn, phí ship shop chịu và 2.000₫ đóng gói/đơn</small></article>
-        <article class="report-summary-card"><span>Chi phí quảng cáo</span><strong>${cash(adSpend)}</strong><small>Facebook</small></article>
+        <article class="report-summary-card"><span>Chi phí quảng cáo</span><strong>${cash(adSpend)}</strong><small>Tháng đang chọn</small></article>
         <article class="report-summary-card report-summary-primary"><span>Thu ròng sau quảng cáo</span><strong>${cash(netRevenue)}</strong><small>Đã trừ giá vốn, phí ship, đóng gói và quảng cáo</small></article>
       </div>
-      <section class="panel report-ad-panel"><header class="report-panel-heading"><div><h2>Chi phí quảng cáo</h2><p>Theo tháng đang chọn</p></div></header><div class="report-ad-fields"><label class="field"><span>Facebook</span><ui-input id="report-facebook-spend" type="text" inputmode="numeric" value="${formatPriceInput(report.facebookAdSpend||0)}"></ui-input></label></div><ui-button type="button" class="btn" id="report-save-ads">Lưu chi phí</ui-button></section>
+      <section class="panel report-ad-panel"><header class="report-panel-heading"><div><h2>Chi phí quảng cáo</h2><p>Theo tháng đang chọn</p></div></header><div class="report-ad-fields"><label class="field"><span>Tổng chi phí tháng này</span><ui-input id="report-facebook-spend" type="text" inputmode="numeric" value="${formatPriceInput(report.facebookAdSpend||0)}"></ui-input></label></div><ui-button type="button" class="btn" id="report-save-ads">Lưu chi phí</ui-button></section>
       <section class="panel report-orders-panel"><header class="report-panel-heading"><div><h2>Đơn đã giao trong tháng</h2><p>${completed.length} đơn từ mọi nguồn · Ghi nhận theo ngày chuyển trạng thái sang Đã giao. Mỗi sản phẩm một dòng; phí ship và đóng gói ghi ở dòng đầu của đơn.</p></div></header><div class="admin-table-wrap"><table class="ui-table ui-component admin-data-table report-table report-orders-table"><thead><tr><th>Ngày giao</th><th>Mã đơn</th><th>Mã vận đơn</th><th>Nguồn</th><th>Tên sản phẩm</th><th>Số combo / SP</th><th>Giá sale</th><th>Giá bán</th><th>Tổng giá vốn</th><th>Phí ship</th><th>Đóng gói</th><th>Sau chi phí</th></tr></thead><tbody>${completed.length?completed.slice().sort((a,b)=>String(orderDate(b)).localeCompare(String(orderDate(a)))).flatMap(order=>{const orderTotals=orderBreakdown(order),items=Array.isArray(order.items)&&order.items.length?order.items:[{productId:'',quantity:1,unitPrice:order.subtotal??order.total??0,costPrice:0}];return items.map((item,index)=>{const {quantity,units,sale,cost}=orderItemTotals(item),unitSale=Number(item.unitPrice??item.price??0),shipping=index===0?orderTotals.shipping:0,packagingFee=index===0?orderTotals.packagingFee:0,hasSale=item.wasSale===true||(item.wasSale==null&&Number(item.regularPrice??unitSale)>unitSale),net=sale-cost-shipping-packagingFee,quantityLabel=units>quantity?`${quantity} combo (${units} SP)`:`${units} SP`;return `<tr><td>${escape(dateLabel(orderDate(order)))}</td><td class="report-order-id">${escape(order.id)}</td><td>${escape(order.trackingNumber||'—')}</td><td>${escape(sources[order.source]||order.source||'Website')}</td><td class="report-product-name">${escape(item.productName||item.name||item.product?.name||'Tên sản phẩm chưa được lưu trong đơn')}</td><td class="report-quantity">${quantityLabel}</td><td>${hasSale?'<small class="report-sale-indicator">Có giá sale</small>':'—'}</td><td>${cash(sale)}</td><td>${cash(cost)}</td><td>${cash(shipping)}</td><td>${cash(packagingFee)}</td><td><strong>${cash(net)}</strong></td></tr>`})}).join(''):'<tr><td colspan="12" class="report-empty">Chưa có đơn giao trong tháng này.</td></tr>'}</tbody></table></div></section>`;
     $('#report-month').onchange=()=>{selectedMonth=$('#report-month').value||selectedMonth;draw()};
     $('#report-save-ads').onclick=async()=>{
@@ -62,7 +105,7 @@ export function renderAdminReports({view,get,set,flushCloudWrites,adminNotice,fo
       addRow([text('TỔNG QUAN',3,1)],25);
       addRow([text('Tổng đơn đặt trong tháng · mọi nguồn',12),numeric(orders.length,13)]);
       addRow([text('Đã giao trong tháng · theo ngày giao',12),numeric(completed.length,13)]);
-      addRow([text('Chi phí Facebook',12),numeric(adSpend,14)]);
+      addRow([text('Chi phí quảng cáo',12),numeric(adSpend,14)]);
       addRow([text('Thu ròng sau quảng cáo',12),numeric(netRevenue,15)]);
       addRow([text('')],10);
       addRow([text('ĐƠN ĐÃ GIAO · MỌI NGUỒN',3,11)],25);
@@ -88,6 +131,43 @@ export function renderAdminReports({view,get,set,flushCloudWrites,adminNotice,fo
       const blob=new Blob([...localParts,...centralParts,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`bao-cao-${selectedMonth}-chi-tiet-san-pham.xlsx`;document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
     };
   };
+  view.addEventListener('click',event=>{
+    const toggle=event.target.closest('#report-month-toggle');
+    if(toggle){
+      const open=$('#report-month-popover').hidden;
+      calendarYear=Number($('#report-month').value.slice(0,4))||calendarYear;
+      updateCalendarMonths();
+      setMonthPickerOpen(open);
+      if(open)requestAnimationFrame(()=>view.querySelector('[data-report-calendar-month].is-selected')?.focus());
+      return;
+    }
+    const yearStep=event.target.closest('[data-report-year-step]');
+    if(yearStep){
+      calendarYear=Math.min(9999,Math.max(1,calendarYear+Number(yearStep.dataset.reportYearStep)));
+      updateCalendarMonths();
+      return;
+    }
+    const month=event.target.closest('[data-report-calendar-month]');
+    if(month){
+      $('#report-month').value=`${String(calendarYear).padStart(4,'0')}-${month.dataset.reportCalendarMonth}`;
+      $('#report-month').dispatchEvent(new Event('change',{bubbles:true}));
+      requestAnimationFrame(()=>$('#report-month-toggle')?.focus());
+      return;
+    }
+    if(event.target.closest('[data-report-current-month]')){
+      $('#report-month').value=monthKey(new Date());
+      $('#report-month').dispatchEvent(new Event('change',{bubbles:true}));
+      requestAnimationFrame(()=>$('#report-month-toggle')?.focus());
+    }
+  });
+  document.addEventListener('click',event=>{
+    const popover=$('#report-month-popover'),picker=view.querySelector('.report-month-picker');
+    if(popover&&!popover.hidden&&!picker?.contains(event.target))setMonthPickerOpen(false);
+  });
+  document.addEventListener('keydown',event=>{
+    const popover=$('#report-month-popover');
+    if(event.key==='Escape'&&popover&&!popover.hidden){setMonthPickerOpen(false);$('#report-month-toggle')?.focus();}
+  });
   draw();
   registerLiveRenderer('monthlyReports',()=>{reports=get('monthlyReports',[]);draw()});
   registerLiveRenderer('orders',draw);

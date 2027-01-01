@@ -7,8 +7,8 @@
     <title>
       NA METAL Admin · Sản phẩm
     </title>
-    <link rel="stylesheet" href="../assets/css/admin.css?v=admin-row-fit-20261231-2">
-    <link rel="stylesheet" href="../assets/css/admin-design-system.css?v=ui-components-20261231-6">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=admin-shell-20270101-9">
+    <link rel="stylesheet" href="../assets/css/admin-design-system.css?v=admin-mobile-shell-20270101-1">
     <script src="../assets/js/navigation-progress.js" defer></script>
   </head>
   <body data-admin="products">
@@ -20,8 +20,8 @@
           const root = document.getElementById('app');
           const page = document.body.dataset.admin;
           if (!root || page === 'login') return;
-          const key = 'na-metal-admin-ui:' + location.pathname + location.search + '::sidebar-nested-nav-v3';
-          const snapshot = sessionStorage.getItem(key) || sessionStorage.getItem('na-metal-admin-last-ui-v3') || sessionStorage.getItem('na-metal-admin-last-ui-v2');
+          const key = 'na-metal-admin-ui:' + location.pathname + location.search + '::sidebar-nested-nav-v5';
+          const snapshot = sessionStorage.getItem(key) || sessionStorage.getItem('na-metal-admin-last-ui-v5');
           if (!snapshot) return;
           root.innerHTML = snapshot;
           const navPage = page === 'product-form' ? 'products' : page;
@@ -34,7 +34,7 @@
       })();
     </script>
 
-    <script type="module" src="../assets/js/admin.js?v=firestore-reads-fix-20270101-1">
+    <script type="module" src="../assets/js/admin.js?v=admin-shell-20270101-3">
     </script>
   </body>
 </html>
