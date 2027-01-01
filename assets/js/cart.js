@@ -1,4 +1,4 @@
-import {get,set} from './storage.js?v=order-lookup-v18-20261225-1';
+import {get,set} from './storage.js?v=firestore-reads-fix-20270101-1';
 export const cartItems=()=>get('cart',[]);
 export const cartCount=()=>cartItems().reduce((n,x)=>n+x.quantity,0);
 export const addToCart=(id,variantId='',comboId='',quantity=1)=>{const productId=String(id),variantKey=String(variantId||''),comboKey=String(comboId||''),items=cartItems(),row=items.find(x=>String(x.productId)===productId&&String(x.variantId||'')===variantKey&&String(x.comboId||'')===comboKey);if(row)row.quantity+=quantity;else items.push({productId,variantId:variantKey||undefined,comboId:comboKey||undefined,quantity});set('cart',items);return cartCount()}

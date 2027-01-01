@@ -3,7 +3,7 @@ const PRODUCT_HEADERS = [
   'Tên sản phẩm*',
   'Mô tả',
   'Giá bán (₫)*',
-  'Giá nhập (₫)',
+  'Giá nhập / 1 SP (₫)',
   'Tồn kho',
   'Thương hiệu',
   'Xuất xứ',
@@ -15,7 +15,7 @@ const VARIANT_HEADERS = [
   'Mã sản phẩm*',
   'Tên biến thể*',
   'Giá bán (₫)',
-  'Giá nhập (₫)',
+  'Giá nhập / 1 SP (₫)',
   'Tồn kho',
 ];
 
@@ -23,7 +23,7 @@ const COMBO_HEADERS = [
   'Mã sản phẩm*',
   'Loại áp dụng',
   'Tên combo*',
-  'Số lượng*',
+  'Số lượng SP / combo*',
   'Giá combo (₫)*',
 ];
 

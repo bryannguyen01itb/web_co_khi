@@ -1,4 +1,4 @@
-import { get, set, uid } from './storage.js?v=order-lookup-v18-20261225-1';
+import { get, set, uid } from './storage.js?v=firestore-reads-fix-20270101-1';
 
 const STORAGE_KEY = 'productReviews';
 

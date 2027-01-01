@@ -1,4 +1,4 @@
-import { get, set } from './storage.js?v=order-lookup-v18-20261225-1';
+import { get, set } from './storage.js?v=firestore-reads-fix-20270101-1';
 
 const defaultSections = [
   { id: 'home-new-arrivals', title: 'Hàng mới về', type: 'new', enabled: true },

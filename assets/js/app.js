@@ -1,6 +1,6 @@
 import { createComponentElement } from './components/storefront.js?v=ui-components-20261231-6';
-import {get,set} from './storage.js?v=firestore-write-queue-singleton-20261226-2';import{hydrateStore,flushCloudWrites,createOrderLookupKey,lookupOrder}from'./firebase.js?v=product-cloudinary-asset-isolation-20261226-2';import{visibleProducts,findProduct,allProducts,saveProducts}from'./products.js?v=cart-storage-v3';import{allCategories}from'./categories.js';import{allBanners}from'./banners.js';import{getSections}from'./homepage.js?v=homepage-default-sections-v2-20261225-1';import{favorites,toggleFavorite}from'./favorites.js?v=favorites-sync-v4';import{cartItems,cartCount,addToCart,setQuantity}from'./cart.js?v=combo-global-row-fill-20261231-2';import{renderPublicShell,renderFooter,renderContactShortcuts,normalizeZaloUrl}from'./ui/shell.js?v=ui-components-20261231-6';import{rankCategoriesByProductCount,renderHomepageLayout}from'./homepage-layout.js?v=category-page-top-count-20261231-1';import{renderCollectionFilters,applyCollectionFilters,sortCollectionProducts,bindCollectionFilterControls}from'./collection-filters.js?v=ui-components-20261231-6';import{getProductReviews,addProductReview}from'./reviews.js';
-try{const snapshot=sessionStorage.getItem('na-metal-storefront-navigation-snapshot'),snapshotAt=Number(sessionStorage.getItem('na-metal-storefront-navigation-snapshot-at'));if(sessionStorage.getItem('na-metal-route-progress')==='1'&&snapshot&&Date.now()-snapshotAt<120000&&document.body.dataset.page)document.body.innerHTML=snapshot}catch{}await hydrateStore();const $=s=>document.querySelector(s),page=document.body.dataset.page||'home';const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {get,set} from './storage.js?v=firestore-reads-fix-20270101-1';import{hydrateStore,flushCloudWrites,createOrderLookupKey,lookupOrder}from'./firebase.js?v=firestore-reads-fix-20270101-1';import{visibleProducts,findProduct,allProducts,saveProducts}from'./products.js?v=firestore-reads-fix-20270101-1';import{allCategories}from'./categories.js?v=firestore-reads-fix-20270101-1';import{allBanners}from'./banners.js?v=firestore-reads-fix-20270101-1';import{getSections}from'./homepage.js?v=firestore-reads-fix-20270101-1';import{favorites,toggleFavorite}from'./favorites.js?v=firestore-reads-fix-20270101-1';import{cartItems,cartCount,addToCart,setQuantity}from'./cart.js?v=firestore-reads-fix-20270101-1';import{renderPublicShell,renderFooter,renderContactShortcuts,normalizeZaloUrl}from'./ui/shell.js?v=ui-components-20261231-6';import{rankCategoriesByProductCount,renderHomepageLayout}from'./homepage-layout.js?v=category-page-top-count-20261231-1';import{renderCollectionFilters,applyCollectionFilters,sortCollectionProducts,bindCollectionFilterControls}from'./collection-filters.js?v=ui-components-20261231-6';import{getProductReviews,addProductReview}from'./reviews.js?v=firestore-reads-fix-20270101-1';
+try{const snapshot=sessionStorage.getItem('na-metal-storefront-navigation-snapshot'),snapshotAt=Number(sessionStorage.getItem('na-metal-storefront-navigation-snapshot-at'));if(sessionStorage.getItem('na-metal-route-progress')==='1'&&snapshot&&Date.now()-snapshotAt<120000&&document.body.dataset.page)document.body.innerHTML=snapshot}catch{}await hydrateStore({includeReviews:document.body.dataset.page==='product',reviewProductId:new URLSearchParams(location.search).get('id')||''});const $=s=>document.querySelector(s),page=document.body.dataset.page||'home';const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function money(n){return new Intl.NumberFormat('vi-VN').format(Number(n||0))+'₫'}
 function saleInfo(product,variantId=''){const variants=Array.isArray(product?.variants)?product.variants:[];const variant=variantId?variants.find(item=>String(item.id||item.name)===String(variantId)):null;const original=Number(variant?.price||product?.price||0),sale=Number(product?.salePrice||0),midnight=new Date();midnight.setHours(24,0,0,0);const endsAt=midnight.getTime();return{active:Boolean(!variant&&!product?.comboOnly&&product?.saleEnabled&&original>0&&sale>0&&sale<original),original,sale,endsAt}}
 const findVariant=(product,variantId='')=>{const variants=Array.isArray(product?.variants)?product.variants:[];return variantId?variants.find(item=>String(item.id||item.name)===String(variantId))||null:null};
@@ -182,8 +182,49 @@ function refreshLiveProductPage(){
   if(['favorites','flash-sale','section'].includes(page))visible=applyCollectionFilters(visible,params);if(['favorites','flash-sale','category','section'].includes(page)){renderPagedProducts(content,visible,page==='flash-sale'?'Hiện chưa có sản phẩm Flash Sale đang diễn ra.':'Chưa có sản phẩm phù hợp.');return}updateSaleCountdowns()
 }
 window.addEventListener('pageshow',()=>{updateCartBadges();if(page==='favorites')refreshLiveProductPage()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updateCartBadges()});window.addEventListener('storage',event=>{if(event.key==='shopora_store_v2:cart')updateCartBadges()});
+function refreshProductReviewDisplay() {
+  if (page !== 'product' || !content) return;
+  const product = findProduct(new URLSearchParams(location.search).get('id'));
+  if (!product) return;
+  const reviews = getProductReviews(product.id);
+  const reviewCount = reviews.length;
+  const reviewRating = reviewCount
+    ? Number((reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviewCount).toFixed(1))
+    : 0;
+  const summary = content.querySelector('#product-rating-summary');
+  const tab = content.querySelector('[data-tab="reviews"]');
+  const ratingLine = content.querySelector('.detail-info .detail-rating-score');
+  const list = content.querySelector('#review-list');
+  if (summary) summary.innerHTML = `★ ${reviewRating.toFixed(1)} <span>/ 5 · ${reviewCount} lượt đánh giá</span>`;
+  if (tab) tab.textContent = `Đánh giá (${reviewCount})`;
+  if (ratingLine) ratingLine.innerHTML = `<b>★ ${reviewRating.toFixed(1)}</b> ${reviewCount} đánh giá`;
+  if (!list) return;
+
+  const visibleReviews = reviews.slice().reverse();
+  const more = content.querySelector('#review-show-more');
+  const expanded = more?.dataset.expanded === 'true';
+  list.innerHTML = reviewCount
+    ? (expanded ? visibleReviews : visibleReviews.slice(0, 5)).map(reviewItem).join('')
+    : '<p class="review-empty">Chưa có nhận xét nào được gửi cho sản phẩm này.</p>';
+  if (reviewCount > 5) {
+    const button = more || createComponentElement('ui-button');
+    button.type = 'button';
+    button.className = 'review-show-more';
+    button.id = 'review-show-more';
+    button.textContent = expanded ? 'Ẩn bớt đánh giá' : 'Xem thêm đánh giá';
+    button.dataset.expanded = String(expanded);
+    button.onclick = () => {
+      button.dataset.expanded = String(button.dataset.expanded !== 'true');
+      refreshProductReviewDisplay();
+    };
+    if (!more) list.insertAdjacentElement('afterend', button);
+  } else {
+    more?.remove();
+  }
+}
 window.addEventListener('store-data-updated', event => {
   const keys = event.detail?.keys || [];
+  if (keys.includes('productReviews')) refreshProductReviewDisplay();
   if (keys.includes('settings')) {
     const settings = get('settings', {});
     const announcement = [settings.announcement || 'Kim khí chính hãng', settings.hotline ? `Hotline: ${settings.hotline}` : ''].filter(Boolean).join(' · ');

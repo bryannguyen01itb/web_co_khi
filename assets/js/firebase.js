@@ -1,8 +1,10 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, query, where, setDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { cacheGet, cacheSet, clearLegacyBrowserData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS } from './cache.js?v=reports-cache-v1';
+import { cacheGet, cacheSet, clearLegacyBrowserData, readPersistentStoreCache, readSessionStoreCache, warmAdminStoreCache, writePersistentStoreCache, STORE_CACHE_KEYS, STORE_CACHE_TTL } from './cache.js?v=firestore-reads-fix-20270101-1';
+import { completedProductSales } from './order-metrics.js?v=featured-sales-sync-20270101-1';
 
+const PRODUCT_SALES_SYNC_VERSION = 1;
 const firebaseConfig = {
   apiKey: 'AIzaSyCXjmbAsHgKWU9yo-3K5Cm9tAH9Vxhm400',
   authDomain: 'web-kim-khi.firebaseapp.com',
@@ -26,8 +28,10 @@ let writeQueue = Promise.resolve();
 let loadingRemote = false;
 let writeFailure = null;
 let knownProducts = new Map();
+let knownOrders = new Map();
 let liveScope = '';
 let liveUnsubscribers = [];
+let liveOrdersSnapshotPromise = null;
 const queueCloudinaryCleanup = ids => { const key = 'shopora_store_v2:cloudinaryCleanupQueue'; const pending = JSON.parse(localStorage.getItem(key) || '[]'); localStorage.setItem(key, JSON.stringify([...new Set([...pending, ...ids])])); };
 const cloneProduct = product => JSON.parse(JSON.stringify(product));
 const stableJson = value => {
@@ -38,7 +42,10 @@ const stableJson = value => {
 
 export function warmAdminCache() {
   const warmed = warmAdminStoreCache();
-  if (warmed) knownProducts = new Map((cacheGet('products') || []).map(product => [String(product.id), cloneProduct(product)]));
+  if (warmed) {
+    knownProducts = new Map((cacheGet('products') || []).map(product => [String(product.id), cloneProduct(product)]));
+    knownOrders = new Map((cacheGet('orders') || []).map(order => [String(order.id), order]));
+  }
   return warmed;
 }
 
@@ -69,66 +76,71 @@ export async function lookupOrder(orderId, phone) {
 async function ensureOrderLookupDocuments(orders) {
   const normalizedOrders = await Promise.all(orders.map(async order => {
     if (!order?.id || !order?.buyer?.phone) return order;
-    return { ...order, lookupKey: await createOrderLookupKey(order.id, order.buyer.phone) };
+    const lookupKey = await createOrderLookupKey(order.id, order.buyer.phone);
+    return order.lookupKey === lookupKey ? order : { ...order, lookupKey };
   }));
-  for (let start = 0; start < normalizedOrders.length; start += 200) {
+  const changedOrders = normalizedOrders.filter((order, index) => order !== orders[index]);
+  for (let start = 0; start < changedOrders.length; start += 200) {
     const batch = writeBatch(db);
-    let writes = 0;
-    for (const order of normalizedOrders.slice(start, start + 200)) {
+    for (const order of changedOrders.slice(start, start + 200)) {
       if (!order?.lookupKey) continue;
       batch.set(doc(db, 'orders', String(order.id)), order);
       batch.set(doc(db, 'orderLookups', order.lookupKey), order);
-      writes += 2;
     }
-    if (writes) await batch.commit();
+    await batch.commit();
   }
   return normalizedOrders;
+}
+
+async function hasOrderMaintenanceWork(orders) {
+  for (const order of orders) {
+    if (!order || typeof order.salesCounted !== 'boolean') return true;
+    if (!order.id || !order.buyer?.phone) continue;
+    if (order.lookupKey !== await createOrderLookupKey(order.id, order.buyer.phone)) return true;
+  }
+  return false;
 }
 
 async function reconcileLegacyOrderSales(orders) {
   const legacyOrders = orders.filter(order => order && typeof order.salesCounted !== 'boolean');
   if (!legacyOrders.length) return orders;
 
-  const productSnapshot = await getDocs(collection(db, 'products'));
-  const products = productSnapshot.docs.map(item => item.data());
-  const productsById = new Map(products.map(product => [String(product.id), { ...product }]));
-  const changedProductIds = new Set();
   const updatedOrders = orders.map(order => {
     if (!order || typeof order.salesCounted === 'boolean') return order;
     const counted = order.status === 'completed';
-    if (!counted) {
-      for (const item of order.items || []) {
-        const product = productsById.get(String(item.productId));
-        if (product) {
-          product.sold = Math.max(0, Number(product.sold || 0) - Number(item.quantity || 0));
-          product.updatedAt = new Date().toISOString();
-          changedProductIds.add(String(product.id));
-        }
-      }
-    }
     return { ...order, salesCounted: counted };
   });
 
-  for (let start = 0; start < updatedOrders.length; start += 200) {
+  const updatedLegacyOrders = updatedOrders.filter((order, index) => (
+    order && typeof orders[index]?.salesCounted !== 'boolean'
+  ));
+  for (let start = 0; start < updatedLegacyOrders.length; start += 200) {
     const batch = writeBatch(db);
-    for (const order of updatedOrders.slice(start, start + 200)) {
-      if (order?.id && typeof order.salesCounted === 'boolean') {
-        batch.set(doc(db, 'orders', String(order.id)), order);
-        if (order.lookupKey) batch.set(doc(db, 'orderLookups', order.lookupKey), order);
-      }
+    for (const order of updatedLegacyOrders.slice(start, start + 200)) {
+      if (!order.id) continue;
+      batch.set(doc(db, 'orders', String(order.id)), order);
+      if (order.lookupKey) batch.set(doc(db, 'orderLookups', order.lookupKey), order);
     }
     await batch.commit();
   }
-  const allProducts = [...productsById.values()];
-  const changedProducts = allProducts.filter(product => changedProductIds.has(String(product.id)));
+
+  return updatedOrders;
+}
+
+async function reconcileCompletedOrderProductSales(products, orders) {
+  const sales = completedProductSales(orders);
+  const updatedProducts = products.map(product => {
+    const sold = sales.get(String(product.id)) || 0;
+    if (Number(product.sold || 0) === sold && product.salesSyncVersion === PRODUCT_SALES_SYNC_VERSION) return product;
+    return { ...product, sold, salesSyncVersion: PRODUCT_SALES_SYNC_VERSION };
+  });
+  const changedProducts = updatedProducts.filter((product, index) => product !== products[index]);
   for (let start = 0; start < changedProducts.length; start += 400) {
     const batch = writeBatch(db);
     changedProducts.slice(start, start + 400).forEach(product => batch.set(doc(db, 'products', String(product.id)), product));
     await batch.commit();
   }
-  cacheSet('products', allProducts);
-  knownProducts = new Map(allProducts.map(product => [String(product.id), cloneProduct(product)]));
-  return updatedOrders;
+  return updatedProducts;
 }
 
 export const currentUser = () => new Promise(resolve => {
@@ -163,101 +175,155 @@ function persistentSnapshot(admin = false) {
   return data;
 }
 
-function startLiveStoreUpdates(admin, includeOrders) {
-  const scope = `${admin ? 'admin' : 'public'}:${admin && includeOrders ? 'orders' : 'no-orders'}`;
-  if (scope === liveScope) return;
+function startLiveStoreUpdates() {
+  const scope = 'admin:orders';
+  if (scope === liveScope) return liveOrdersSnapshotPromise;
   liveUnsubscribers.forEach(unsubscribe => unsubscribe());
   liveUnsubscribers = [];
   liveScope = scope;
 
-  const persistChangedData = async keys => {
-    if (!keys.length) return;
-    await writePersistentStoreCache(persistentSnapshot(admin), admin);
-    window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys } }));
-  };
-
-  const productQuery = admin
-    ? collection(db, 'products')
-    : query(collection(db, 'products'), where('status', '==', 'published'));
-  liveUnsubscribers.push(onSnapshot(productQuery, snapshot => {
-    const products = snapshot.docs.map(item => item.data());
-    if (stableJson(cacheGet('products') || []) === stableJson(products)) return;
-    cacheSet('products', products);
-    knownProducts = new Map(products.map(product => [String(product.id), cloneProduct(product)]));
-    void persistChangedData(['products']);
-  }, error => console.warn('Không nhận được cập nhật sản phẩm từ Firestore.', error)));
-
-  liveUnsubscribers.push(onSnapshot(collection(db, 'siteData'), snapshot => {
-    const values = Object.fromEntries(snapshot.docs.map(item => [item.id, item.data().value]));
-    const defaults = { categories: [], brands: [], brandMetadata: {}, banners: [], homepage: [], collections: [], settings: {} };
-    const changed = [];
-    for (const [key, fallback] of Object.entries(defaults)) {
-      const value = Object.hasOwn(values, key) ? values[key] : fallback;
-      if (stableJson(cacheGet(key)) === stableJson(value)) continue;
-      cacheSet(key, value);
-      changed.push(key);
+  let resolveInitialSnapshot;
+  let rejectInitialSnapshot;
+  liveOrdersSnapshotPromise = new Promise((resolve, reject) => {
+    resolveInitialSnapshot = resolve;
+    rejectInitialSnapshot = reject;
+  });
+  void liveOrdersSnapshotPromise.catch(() => {});
+  let hasInitialSnapshot = false;
+  liveUnsubscribers.push(onSnapshot(collection(db, 'orders'), snapshot => {
+    const orders = snapshot.docs.map(item => item.data());
+    knownOrders = new Map(orders.map(order => [String(order.id), order]));
+    if (!hasInitialSnapshot) {
+      hasInitialSnapshot = true;
+      resolveInitialSnapshot(snapshot);
     }
-    void persistChangedData(changed);
-  }, error => console.warn('Không nhận được cập nhật cấu hình từ Firestore.', error)));
-
-  liveUnsubscribers.push(onSnapshot(collection(db, 'productReviews'), snapshot => {
-    const reviews = snapshot.docs.map(item => item.data());
-    if (stableJson(cacheGet('productReviews') || []) === stableJson(reviews)) return;
-    cacheSet('productReviews', reviews);
-    void persistChangedData(['productReviews']);
-  }, error => console.warn('Không nhận được cập nhật đánh giá từ Firestore.', error)));
-
-  if (admin && includeOrders) {
-    liveUnsubscribers.push(onSnapshot(collection(db, 'orders'), snapshot => {
-      const orders = snapshot.docs.map(item => item.data());
-      if (stableJson(cacheGet('orders') || []) === stableJson(orders)) return;
-      cacheSet('orders', orders);
-      void persistChangedData(['orders']);
-    }, error => console.warn('Không nhận được cập nhật đơn hàng từ Firestore.', error)));
-    liveUnsubscribers.push(onSnapshot(collection(db, 'monthlyReports'), snapshot => {
-      const reports = snapshot.docs.map(item => item.data());
-      if (stableJson(cacheGet('monthlyReports') || []) === stableJson(reports)) return;
-      cacheSet('monthlyReports', reports);
-      void persistChangedData(['monthlyReports']);
-    }, error => console.warn('Không nhận được báo cáo tháng từ Firestore.', error)));
-  }
+    if (stableJson(cacheGet('orders') || []) === stableJson(orders)) return;
+    cacheSet('orders', orders);
+    void writePersistentStoreCache(persistentSnapshot(true), true)
+      .then(() => window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: ['orders'] } })));
+  }, error => {
+    console.warn('Không nhận được cập nhật đơn hàng từ Firestore.', error);
+    if (!hasInitialSnapshot) rejectInitialSnapshot(error);
+  }));
+  return liveOrdersSnapshotPromise;
 }
 
-export async function hydrateStore({ admin = false, includeOrders = false, forceRemote = false } = {}) {
+function refreshProductReviewsInBackground(productId, admin, forceRemote = false) {
+  const reviewQuery = query(
+    collection(db, 'productReviews'),
+    where('productId', '==', String(productId))
+  );
+  const reviewIdsBeforeRequest = new Set((cacheGet('productReviews') || []).map(review => String(review.id)));
+  const readReviews = forceRemote ? getDocsFromServer(reviewQuery) : getDocs(reviewQuery);
+  void readReviews.then(snapshot => {
+    const reviewsById = new Map(snapshot.docs.map(item => {
+      const review = item.data();
+      return [String(review.id), review];
+    }));
+    for (const review of cacheGet('productReviews') || []) {
+      const id = String(review.id);
+      if (review.productId === String(productId) && !reviewIdsBeforeRequest.has(id)) {
+        reviewsById.set(id, review);
+      }
+    }
+    const reviews = [...reviewsById.values()];
+    cacheSet('productReviews', reviews);
+    cacheSet('productReviewsProductId', String(productId));
+    cacheSet('productReviewsFetchedAt', Date.now());
+    cacheSet('knownProductReviewIds', reviews.map(review => String(review.id)));
+    window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: ['productReviews'] } }));
+    return writePersistentStoreCache(persistentSnapshot(admin), admin);
+  }).catch(error => {
+    console.warn('Chưa tải được đánh giá sản phẩm ở chế độ nền.', error);
+  });
+}
+
+export async function hydrateStore({ admin = false, includeOrders = false, includeMonthlyReports = false, liveOrders = false, includeReviews = false, includeAllReviews = false, reviewProductId = '', forceRemote = false } = {}) {
   clearLegacyBrowserData();
   loadingRemote = true;
   try {
     const sessionCache = readSessionStoreCache();
     const canServeRequest = record => Boolean(record?.data?.products
       && (!admin || record.admin)
-      && (!admin || !includeOrders || record.data.orders !== undefined));
-    const persistentCache = canServeRequest(sessionCache) ? null : await readPersistentStoreCache();
+      && (!admin || !includeOrders || record.data.orders !== undefined)
+      && (!admin || !includeMonthlyReports || record.data.monthlyReports !== undefined));
+    const sessionCacheIsFresh = canServeRequest(sessionCache)
+      && Date.now() - Number(sessionCache.data.firestoreDataFetchedAt || 0) < STORE_CACHE_TTL;
+    const persistentCache = sessionCacheIsFresh ? null : await readPersistentStoreCache();
     const localCache = [sessionCache, persistentCache]
       .filter(canServeRequest)
       .sort((left, right) => right.updatedAt - left.updatedAt)[0] || null;
-    // Show the most recent cached snapshot immediately, even after its refresh TTL.
-    // Firestore listeners below replace stale values in the background.
     const cacheUsable = Boolean(localCache?.data?.products);
-    if (cacheUsable && !forceRemote) {
+    const cacheIsFresh = cacheUsable
+      && Date.now() - Number(localCache.data.firestoreDataFetchedAt || 0) < STORE_CACHE_TTL;
+    if (cacheIsFresh && !forceRemote) {
       const cached = localCache.admin && !admin
         ? { ...localCache.data, products: (localCache.data.products || []).filter(product => product.status === 'published') }
         : localCache.data;
       if (!admin) delete cached.orders;
       if (!admin) delete cached.monthlyReports;
       for (const key of STORE_CACHE_KEYS) if (cached[key] !== undefined) cacheSet(key, cached[key]);
-      if (admin) cacheSet('monthlyReports', cached.monthlyReports || []);
+      if (admin && includeMonthlyReports) cacheSet('monthlyReports', cached.monthlyReports || []);
+      cacheSet('knownProductReviewIds', (cached.productReviews || []).map(review => String(review.id)));
       knownProducts = new Map((cached.products || []).map(product => [String(product.id), cloneProduct(product)]));
-      startLiveStoreUpdates(admin, includeOrders);
+      knownOrders = new Map((cached.orders || []).map(order => [String(order.id), order]));
+      const initialOrdersSnapshot = admin && includeOrders && liveOrders
+        ? startLiveStoreUpdates()
+        : null;
+      const reviewCacheScope = includeAllReviews ? '*' : String(reviewProductId);
+      if ((includeReviews && reviewProductId) || includeAllReviews) {
+        const reviewsFetchedAt = Number(cacheGet('productReviewsFetchedAt') || 0);
+        const reviewCacheIsFresh = cacheGet('productReviewsProductId') === reviewCacheScope
+          && Date.now() - reviewsFetchedAt < STORE_CACHE_TTL;
+        if (!reviewCacheIsFresh) {
+          if (includeAllReviews) {
+            const reviewSnapshot = await getDocs(collection(db, 'productReviews'));
+            const reviews = reviewSnapshot.docs.map(item => item.data());
+            cacheSet('productReviews', reviews);
+            cacheSet('productReviewsProductId', reviewCacheScope);
+            cacheSet('productReviewsFetchedAt', Date.now());
+            cacheSet('knownProductReviewIds', reviews.map(review => String(review.id)));
+            await writePersistentStoreCache(persistentSnapshot(admin), admin);
+          } else {
+            refreshProductReviewsInBackground(reviewProductId, admin, forceRemote);
+          }
+        }
+      }
       if (admin && includeOrders) {
         void (async () => {
           try {
-            const orders = await getDocs(collection(db, 'orders'));
+            const cachedOrders = cacheGet('orders') || [];
+            const cachedProducts = cacheGet('products') || [];
+            const needsOrderMaintenance = await hasOrderMaintenanceWork(cachedOrders);
+            const needsSalesSync = cachedProducts.length
+              ? cachedProducts.some(product => product.salesSyncVersion !== PRODUCT_SALES_SYNC_VERSION)
+              : cachedOrders.some(order => order.status === 'completed');
+            if (!needsOrderMaintenance && !needsSalesSync) return;
+            const orders = initialOrdersSnapshot
+              ? await initialOrdersSnapshot
+              : await getDocs(collection(db, 'orders'));
             const indexedOrders = await ensureOrderLookupDocuments(orders.docs.map(item => item.data()));
             const reconciledOrders = await reconcileLegacyOrderSales(indexedOrders);
+            const syncedProducts = needsSalesSync
+              ? await reconcileCompletedOrderProductSales(
+                (await getDocs(collection(db, 'products'))).docs.map(item => item.data()),
+                reconciledOrders
+              )
+              : cachedProducts;
+            const changedKeys = [];
             if (stableJson(cacheGet('orders') || []) !== stableJson(reconciledOrders)) {
               cacheSet('orders', reconciledOrders);
+              changedKeys.push('orders');
+            }
+            knownOrders = new Map(reconciledOrders.map(order => [String(order.id), order]));
+            if (stableJson(cacheGet('products') || []) !== stableJson(syncedProducts)) {
+              cacheSet('products', syncedProducts);
+              knownProducts = new Map(syncedProducts.map(product => [String(product.id), cloneProduct(product)]));
+              changedKeys.push('products');
+            }
+            if (changedKeys.length) {
               await writePersistentStoreCache(persistentSnapshot(true), true);
-              window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: ['orders', 'products'] } }));
+              window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: changedKeys } }));
             }
           } catch (error) { console.warn('Chưa đồng bộ nền được đơn hàng.', error); }
         })();
@@ -268,34 +334,57 @@ export async function hydrateStore({ admin = false, includeOrders = false, force
       ? collection(db, 'products')
       : query(collection(db, 'products'), where('status', '==', 'published'));
     const readCollection = reference => forceRemote ? getDocsFromServer(reference) : getDocs(reference);
+    const reviewQuery = includeAllReviews ? collection(db, 'productReviews') : null;
+    const initialOrdersSnapshot = admin && includeOrders && liveOrders && !forceRemote
+      ? startLiveStoreUpdates()
+      : null;
     const [siteSnapshot, productSnapshot, reviewSnapshot, orderSnapshot, monthlyReportSnapshot] = await Promise.all([
-      readCollection(collection(db, 'siteData')), readCollection(productQuery), readCollection(collection(db, 'productReviews')),
-      admin && includeOrders ? readCollection(collection(db, 'orders')) : Promise.resolve(null),
+      readCollection(collection(db, 'siteData')), readCollection(productQuery), reviewQuery ? readCollection(reviewQuery) : Promise.resolve(null),
       admin && includeOrders
+        ? initialOrdersSnapshot || readCollection(collection(db, 'orders'))
+        : Promise.resolve(null),
+      admin && includeMonthlyReports
         ? readCollection(collection(db, 'monthlyReports')).catch(error => {
           console.warn('Chưa đọc được báo cáo tháng; vẫn tiếp tục tải dữ liệu cửa hàng.', error);
           return null;
         })
         : Promise.resolve(null)
     ]);
-    const cloudProducts = productSnapshot.docs.map(item => item.data());
+    let cloudProducts = productSnapshot.docs.map(item => item.data());
+    if (reviewSnapshot) {
+      const cloudReviews = reviewSnapshot.docs.map(item => item.data());
+      cacheSet('productReviews', cloudReviews);
+      cacheSet('productReviewsProductId', includeAllReviews ? '*' : String(reviewProductId));
+      cacheSet('productReviewsFetchedAt', Date.now());
+      cacheSet('knownProductReviewIds', cloudReviews.map(review => String(review.id)));
+    }
     for (const item of siteSnapshot.docs) cacheSet(item.id, item.data().value);
     for (const key of ['categories', 'brands', 'banners', 'homepage', 'collections']) if (!siteSnapshot.docs.some(item => item.id === key)) cacheSet(key, []);
     if (!siteSnapshot.docs.some(item => item.id === 'brandMetadata')) cacheSet('brandMetadata', {});
     if (!siteSnapshot.docs.some(item => item.id === 'settings')) cacheSet('settings', {});
-    cacheSet('products', cloudProducts);
-    knownProducts = new Map(cloudProducts.map(product => [String(product.id), cloneProduct(product)]));
-    cacheSet('productReviews', reviewSnapshot.docs.map(item => item.data()));
     if (admin && includeOrders) {
       const indexedOrders = await ensureOrderLookupDocuments(orderSnapshot.docs.map(item => item.data()));
-      cacheSet('orders', await reconcileLegacyOrderSales(indexedOrders));
-      cacheSet('monthlyReports', (monthlyReportSnapshot?.docs || []).map(item => item.data()));
+      const reconciledOrders = await reconcileLegacyOrderSales(indexedOrders);
+      cloudProducts = await reconcileCompletedOrderProductSales(cloudProducts, reconciledOrders);
+      cacheSet('orders', reconciledOrders);
+      knownOrders = new Map(reconciledOrders.map(order => [String(order.id), order]));
     }
+    if (admin && includeMonthlyReports) cacheSet('monthlyReports', (monthlyReportSnapshot?.docs || []).map(item => item.data()));
+    cacheSet('products', cloudProducts);
+    knownProducts = new Map(cloudProducts.map(product => [String(product.id), cloneProduct(product)]));
+    cacheSet('firestoreDataFetchedAt', Date.now());
     void writePersistentStoreCache(persistentSnapshot(admin), admin);
-    startLiveStoreUpdates(admin, includeOrders);
+    if (includeReviews && reviewProductId) {
+      const reviewCacheIsFresh = cacheGet('productReviewsProductId') === String(reviewProductId)
+        && Date.now() - Number(cacheGet('productReviewsFetchedAt') || 0) < STORE_CACHE_TTL;
+      if (!reviewCacheIsFresh) refreshProductReviewsInBackground(reviewProductId, admin, forceRemote);
+    }
+    if (admin && includeOrders && liveOrders && !forceRemote && !initialOrdersSnapshot) startLiveStoreUpdates();
     if (forceRemote) {
-      const refreshedKeys = ['products', 'categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings', 'productReviews'];
-      if (admin && includeOrders) refreshedKeys.push('orders', 'monthlyReports');
+      const refreshedKeys = ['products', 'categories', 'brands', 'brandMetadata', 'banners', 'homepage', 'collections', 'settings'];
+      if (admin && includeOrders) refreshedKeys.push('orders');
+      if (admin && includeMonthlyReports) refreshedKeys.push('monthlyReports');
+      if ((includeReviews && reviewProductId) || includeAllReviews) refreshedKeys.push('productReviews');
       window.dispatchEvent(new CustomEvent('store-data-updated', { detail: { keys: refreshedKeys, source: 'manual-refresh' } }));
     }
     return true;
@@ -346,20 +435,37 @@ export function writeStoreValue(key, value) {
         if (report?.month) await setDoc(doc(db, 'monthlyReports', String(report.month)), report);
       }
     } else if (key === 'orders') {
-      for (const order of value) {
-        const reference = doc(db, 'orders', String(order.id));
-        await setDoc(reference, order);
-        if (order.lookupKey) await setDoc(doc(db, 'orderLookups', order.lookupKey), order);
-      }
-    } else if (key === 'productReviews') {
-      for (let start = 0; start < value.length; start += 400) {
+      const changedOrders = value.filter(order => {
+        const id = String(order?.id || '');
+        return id && stableJson(knownOrders.get(id)) !== stableJson(order);
+      });
+      for (let start = 0; start < changedOrders.length; start += 200) {
         const batch = writeBatch(db);
-        for (const review of value.slice(start, start + 400)) {
-          const reference = doc(db, 'productReviews', String(review.id));
-          if (auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL || !(await getDoc(reference)).exists()) batch.set(reference, review);
+        const batchOrders = changedOrders.slice(start, start + 200);
+        for (const order of batchOrders) {
+          batch.set(doc(db, 'orders', String(order.id)), order);
+          if (order.lookupKey) batch.set(doc(db, 'orderLookups', order.lookupKey), order);
         }
         await batch.commit();
+        for (const order of batchOrders) knownOrders.set(String(order.id), order);
       }
+    } else if (key === 'productReviews') {
+      const isAdmin = auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL;
+      const knownReviewIds = new Set(cacheGet('knownProductReviewIds') || []);
+      const reviewsToWrite = isAdmin
+        ? value
+        : value.filter(review => !knownReviewIds.has(String(review.id)));
+      for (let start = 0; start < reviewsToWrite.length; start += 400) {
+        const batch = writeBatch(db);
+        const batchReviews = reviewsToWrite.slice(start, start + 400);
+        for (const review of batchReviews) {
+          const reference = doc(db, 'productReviews', String(review.id));
+          batch.set(reference, review);
+        }
+        await batch.commit();
+        for (const review of batchReviews) knownReviewIds.add(String(review.id));
+      }
+      cacheSet('knownProductReviewIds', [...knownReviewIds]);
     }
     const admin = auth.currentUser?.email?.toLowerCase() === ADMIN_EMAIL;
     if (STORE_CACHE_KEYS.includes(key) && (admin || (key !== 'orders' && key !== 'monthlyReports'))) await writePersistentStoreCache(persistentSnapshot(admin), admin);

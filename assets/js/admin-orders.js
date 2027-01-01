@@ -127,7 +127,7 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
       if (!statusHistory.some(entry => entry.status === currentStatus)) statusHistory.push({ status: currentStatus, at: currentStatus === 'completed' ? order.deliveredAt || order.completedAt || null : null });
       if (data.status !== currentStatus) statusHistory.push({ status: data.status, at: now });
       const wasCounted = order.salesCounted === true || order.status === 'completed';
-      const isCounted = order.salesCounted === true || order.status === 'completed';
+      const isCounted = order.salesCounted === true || data.status === 'completed';
       const nextProducts = products.map(product => {
         const id = String(product.id);
         const stockDelta = stockMoves.get(id) || 0;
@@ -158,7 +158,7 @@ export function renderAdminOrders({ view, orders: initialOrders, products: initi
         return stockProduct;
       });
       const deliveredAt = data.status === 'completed' ? (order.status === 'completed' ? order.deliveredAt || order.updatedAt || now : now) : order.deliveredAt || null;
-      const nextOrder = { ...order, buyer: { ...order.buyer, name: data.name.trim(), phone: data.phone.trim(), city: data.city.trim(), district: data.district.trim(), ward: data.ward.trim(), address: data.address.trim(), note: data.note.trim() }, source: data.source, paymentMethod: data.paymentMethod, trackingNumber: data.trackingNumber.trim(), status: data.status, statusHistory, ...(deliveredAt ? { deliveredAt } : {}), shippingFee: Number(String(data.shippingFee || '').replace(/\D/g, '')) || 0, shippingDetails: { ...(order.shippingDetails || {}), weightGrams: Math.max(1, Number(data.weightGrams) || 3000), lengthCm: Math.max(1, Number(data.lengthCm) || 18), widthCm: Math.max(1, Number(data.widthCm) || 10), heightCm: Math.max(1, Number(data.heightCm) || 5), deliveryConfig: [1, 2, 3].includes(Number(data.deliveryConfig)) ? Number(data.deliveryConfig) : 1, codConfig: Number(data.codConfig) === 1 ? 1 : 0, deliveryNote: String(data.deliveryNote || 'Hàng dễ vỡ, xin nhẹ tay').trim() }, items, subtotal, total: subtotal, updatedAt: now };
+      const nextOrder = { ...order, buyer: { ...order.buyer, name: data.name.trim(), phone: data.phone.trim(), city: data.city.trim(), district: data.district.trim(), ward: data.ward.trim(), address: data.address.trim(), note: data.note.trim() }, source: data.source, paymentMethod: data.paymentMethod, trackingNumber: data.trackingNumber.trim(), status: data.status, salesCounted: isCounted, statusHistory, ...(deliveredAt ? { deliveredAt } : {}), shippingFee: Number(String(data.shippingFee || '').replace(/\D/g, '')) || 0, shippingDetails: { ...(order.shippingDetails || {}), weightGrams: Math.max(1, Number(data.weightGrams) || 3000), lengthCm: Math.max(1, Number(data.lengthCm) || 18), widthCm: Math.max(1, Number(data.widthCm) || 10), heightCm: Math.max(1, Number(data.heightCm) || 5), deliveryConfig: [1, 2, 3].includes(Number(data.deliveryConfig)) ? Number(data.deliveryConfig) : 1, codConfig: Number(data.codConfig) === 1 ? 1 : 0, deliveryNote: String(data.deliveryNote || 'Hàng dễ vỡ, xin nhẹ tay').trim() }, items, subtotal, total: subtotal, updatedAt: now };
       products = nextProducts;
       orders = orders.map(entry => String(entry.id) === String(order.id) ? nextOrder : entry);
       set('products', products);
