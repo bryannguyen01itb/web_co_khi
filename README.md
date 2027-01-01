@@ -35,6 +35,7 @@ Website production cần một static web host chạy HTTPS, Firebase Authentica
 4. **Cloudflare Worker:** nếu cần tự động dọn ảnh cũ, làm theo [`cloudflare/README.md`](cloudflare/README.md), nhập secrets trong Cloudflare và khai báo đúng origin production.
 5. **Static hosting:** tải các file HTML, CSS, JavaScript, ảnh và font lên host hỗ trợ HTTPS. Không cần chạy backend riêng cho storefront.
 6. **Dữ liệu ban đầu:** đăng nhập admin để thêm sản phẩm, banner và thông tin shop vào Firebase. Website không tự chép dữ liệu từ trình duyệt cũ lên Firestore.
+7. **Google Search:** sau khi deploy, thêm domain `nakimkhi.vip` vào Google Search Console, xác minh bằng bản ghi DNS TXT do Google cung cấp và gửi sitemap `https://nakimkhi.vip/sitemap.xml`. Google cần thời gian để thu thập dữ liệu và không đảm bảo thứ hạng tìm kiếm.
 
 ## Cấu trúc chính
 
