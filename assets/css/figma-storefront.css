@@ -197,7 +197,7 @@ body[data-page]:not([data-page="home"]) > .site-header {
   backdrop-filter: none;
 }
 
-body[data-page="account"] > .announcement,
+body[data-page="account"] > .announcement { display: grid !important; }
 body[data-page="account"] > .site-header { display: block !important; }
 
 body[data-page]:not([data-page="home"]) .header-in {
@@ -212,6 +212,22 @@ body[data-page]:not([data-page="home"]) .logo {
 
 body[data-page]:not([data-page="home"]) .logo b { color: #111; }
 body[data-page]:not([data-page="home"]) .searchbar { border: 0; border-radius: 999px; background: #f0f0f0; }
+.searchbar input { flex: 1 1 auto; min-width: 0; }
+.searchbar .search-submit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font: 600 12px var(--na-font-family);
+  white-space: nowrap;
+}
+.searchbar .search-submit:hover { background: #333; }
 body[data-page]:not([data-page="home"]) .circle-btn { border-radius: 999px; }
 
 body[data-page]:not([data-page="home"]) > main:not(.site-boot) {
@@ -1893,7 +1909,7 @@ body[data-page] > footer.footer .footer-brand p { font-size: 14px !important; li
   body[data-page] > footer.footer .footer-brand { grid-column: 1 / -1; }
 }
 
-body[data-page="product"] > .announcement,
+body[data-page="product"] > .announcement { display: grid !important; }
 body[data-page="product"] > .site-header { display: block !important; }
 body[data-page="product"] > .site-header { top: 38px !important; }
 body[data-page="product"] .detail-back,

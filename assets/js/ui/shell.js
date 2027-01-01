@@ -41,6 +41,7 @@ function renderHeader({ cartCount, searchTerm }) {
         <form class="searchbar" action="search.html">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
           <ui-input name="q" placeholder="Tìm kiếm sản phẩm..." value="${escapeHTML(searchTerm.query)}"></ui-input>
+          <ui-button type="submit" class="search-submit" aria-label="Tìm kiếm">Tìm kiếm</ui-button>
         </form>
         <ui-button class="mobile-search-toggle" type="button" data-mobile-search-toggle aria-label="Mở tìm kiếm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg></ui-button>
         <div class="header-actions" aria-label="Tài khoản và giỏ hàng">
